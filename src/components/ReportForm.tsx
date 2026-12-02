@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertOctagon, Send, CheckCircle2, MapPin, LocateFixed, ExternalLink } from 'lucide-react';
-import { RegionKey, ResortItem, translations } from '../data/db';
+import { AlertOctagon, Send, MapPin, LocateFixed, ExternalLink } from 'lucide-react';
+import { RegionKey, translations } from '../data/db';
 
 interface ReportFormProps {
   lang: 'kk' | 'ru' | 'en';
-  onReportSubmitted: (newReport: ResortItem) => void;
   offSeason?: boolean;
 }
 
@@ -21,12 +20,13 @@ declare global {
 
 const WHATSAPP_NUMBER = '77053268698'; // +7 705 326 8698
 
-export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted, offSeason = false }) => {
+export const ReportForm: React.FC<ReportFormProps> = ({ lang, offSeason = false }) => {
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [message, setMessage] = useState('');
   const [region, setRegion] = useState<RegionKey>('balkhash');
-  const [submitted, setSubmitted] = useState(false);
+  const [draft, setDraft] = useState<{ text: string; url: string } | null>(null);
+  const [coordError, setCoordError] = useState(false);
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
   const [geoStatus, setGeoStatus] = useState<'idle' | 'locating' | 'found' | 'error'>('idle');
@@ -99,40 +99,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
     const finalLat = lat !== null && lng !== null ? lat : null;
     const finalLng = lat !== null && lng !== null ? lng : null;
 
-    const newReport: ResortItem = {
-      id: `report-${Date.now()}`,
-      region,
-      category: 'prohibited_zone',
-      nameRu: `⚠️ ${location}`,
-      nameKk: `⚠️ ${location}`,
-      nameEn: `⚠️ ${location}`,
-      lat: finalLat,
-      lng: finalLng,
-      status: 'danger',
-      infoRu: `Отчёт от ${name || 'Аноним'}: ${message}`,
-      infoKk: `Есеп ${name || 'Аноним'}: ${message}`,
-      infoEn: `Report from ${name || 'Anonymous'}: ${message}`,
-      source: 'user_report'
-    };
-
-    // Local persistence is best-effort: storage may be full, blocked or corrupted.
-    let savedReports: ResortItem[] = [];
-    try {
-      const parsed: unknown = JSON.parse(localStorage.getItem('balkhash_user_reports') || '[]');
-      if (Array.isArray(parsed)) savedReports = parsed as ResortItem[];
-    } catch {
-      savedReports = [];
+    if ((lat === null) !== (lng === null) || (lat !== null && (lat < -90 || lat > 90)) || (lng !== null && (lng < -180 || lng > 180))) {
+      setCoordError(true);
+      return;
     }
-
-    savedReports.push(newReport);
-
-    try {
-      localStorage.setItem('balkhash_user_reports', JSON.stringify(savedReports));
-    } catch {
-      // Continue to WhatsApp even if local storage is unavailable.
-    }
-
-    onReportSubmitted(newReport);
+    setCoordError(false);
 
     // --- Build WhatsApp message ---
     const regionLabel =
@@ -159,17 +130,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
       message
     ].filter(Boolean).join('\n');
 
-    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines)}`;
-    window.open(waUrl, '_blank', 'noopener');
-
-    setSubmitted(true);
-    setTimeout(() => {
-      setName(''); setLocation(''); setMessage(''); setLat(null); setLng(null); setSubmitted(false);
-      if (markerRef.current && mapRef.current) {
-        mapRef.current.removeLayer(markerRef.current);
-        markerRef.current = null;
-      }
-    }, 3800);
+    setDraft({ text: lines, url: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines)}` });
   };
 
   return (
@@ -198,28 +159,15 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
         </a>
       </div>
 
-      {submitted ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center space-y-3 animate-fade-in">
-          <CheckCircle2 className="w-12 h-12 text-emerald-500 animate-pulse" />
-          <h4 className="text-base font-extrabold text-white">
-            {t.reportSuccess}
-          </h4>
-          <p className="text-xs text-slate-400 max-w-sm">
-            {lang === 'kk'
-              ? 'WhatsApp-та хабарламаны жіберуді өзіңіз растаңыз. Жергілікті сақтау қолжетімсіз болуы мүмкін.'
-              : lang === 'ru'
-                ? 'Подтвердите отправку сообщения в WhatsApp. Локальное сохранение может быть недоступно.'
-                : 'Confirm sending the message in WhatsApp. Local storage may be unavailable.'}
-          </p>
-          <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
-          >
-            {lang === 'kk' ? 'WhatsApp чатын ашу' : lang === 'ru' ? 'Открыть чат WhatsApp' : 'Open WhatsApp chat'}
-            <ExternalLink className="w-3 h-3" />
-          </a>
+      {draft ? (
+        <div className="space-y-4" aria-live="polite">
+          <h4 className="font-bold text-white">{lang === 'kk' ? 'Хабарламаны тексеріңіз' : lang === 'ru' ? 'Проверьте сообщение' : 'Review your message'}</h4>
+          <pre className="whitespace-pre-wrap break-words text-sm text-slate-200 bg-slate-950 rounded-xl p-4">{draft.text}</pre>
+          <p className="text-sm text-slate-300">{lang === 'kk' ? 'WhatsApp-та жіберуді өзіңіз растаңыз. Жеткізілгені расталмайды.' : lang === 'ru' ? 'В WhatsApp необходимо самостоятельно нажать «Отправить». Доставка и обработка не подтверждаются.' : 'You must send the message in WhatsApp. Delivery and handling are not confirmed.'}</p>
+          <div className="flex flex-wrap gap-4">
+            <a href={draft.url} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline font-bold">WhatsApp <ExternalLink className="inline w-4 h-4" /></a>
+            <button type="button" onClick={() => setDraft(null)} className="text-sky-300 underline">{lang === 'kk' ? 'Өзгерту' : lang === 'ru' ? 'Изменить' : 'Edit'}</button>
+          </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -305,11 +253,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
                   <label htmlFor="report-lat" className="block text-xs uppercase tracking-widest text-slate-400">Lat</label>
                   <input
                     id="report-lat"
-                    type="number" step="any"
+                    type="number" step="any" min="-90" max="90"
                     value={lat ?? ''}
                     onChange={e => {
                       const v = parseFloat(e.target.value);
-                      if (!isNaN(v)) setCoords(v, lng ?? REGION_CENTERS[region].lng);
+                      setLat(Number.isFinite(v) ? v : null); if (markerRef.current && mapRef.current) { mapRef.current.removeLayer(markerRef.current); markerRef.current = null; }
                     }}
                     placeholder="46.8…"
                     className="bg-transparent outline-none w-full text-white font-mono"
@@ -319,11 +267,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
                   <label htmlFor="report-lng" className="block text-xs uppercase tracking-widest text-slate-400">Lng</label>
                   <input
                     id="report-lng"
-                    type="number" step="any"
+                    type="number" step="any" min="-180" max="180"
                     value={lng ?? ''}
                     onChange={e => {
                       const v = parseFloat(e.target.value);
-                      if (!isNaN(v)) setCoords(lat ?? REGION_CENTERS[region].lat, v);
+                      setLng(Number.isFinite(v) ? v : null); if (markerRef.current && mapRef.current) { mapRef.current.removeLayer(markerRef.current); markerRef.current = null; }
                     }}
                     placeholder="74.9…"
                     className="bg-transparent outline-none w-full text-white font-mono"
@@ -356,18 +304,23 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
             />
           </div>
 
+          {coordError && <p role="alert" className="text-amber-300 text-sm">{lang === 'kk' ? 'Екі координатты да енгізіңіз немесе екеуін де бос қалдырыңыз.' : lang === 'ru' ? 'Укажите обе координаты или оставьте оба поля пустыми.' : 'Enter both coordinates or leave both fields empty.'}</p>}
           <button
             type="submit"
             className="w-full py-3 bg-red-700 hover:bg-red-800 text-white rounded-xl font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(239,68,68,0.2)] hover:shadow-[0_0_20px_rgba(239,68,68,0.3)] transition-all cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            <span>{t.reportSubmit} — WhatsApp</span>
+            <span>{lang === 'kk' ? 'Хабарламаны тексеру' : lang === 'ru' ? 'Проверить сообщение' : 'Review message'}</span>
           </button>
           <p className="text-xs text-slate-400 text-center">
-            {lang==='kk' ? 'Жіберу батырмасын басқанда WhatsApp чаты +7 705 326 8698 нөмірімен ашылады, хабарлама алдын ала толтырылады.' :
-             lang==='ru' ? 'При отправке откроется чат WhatsApp по номеру +7 705 326 8698 с предзаполненным сообщением.' :
-             'On submit, a WhatsApp chat with +7 705 326 8698 opens with a pre-filled message.'}
+            {lang==='kk' ? 'Төтенше жағдайда 112 нөміріне қоңырау шалыңыз. WhatsApp нөмірінің ТЖД-ға тиесілігі расталмаған. Деректер құрылғыда сақталмайды; бұрын сақталған деректерді браузер баптауларында өшіруге болады.' :
+             lang==='ru' ? 'При угрозе жизни звоните 112. Принадлежность номера WhatsApp ДЧС не подтверждена. Новые данные на устройстве не сохраняются; ранее сохранённые можно удалить в настройках браузера.' :
+             'In an emergency call 112. The WhatsApp number is not verified as belonging to the emergency department. New data is not saved on this device; older data can be removed in browser settings.'}
           </p>
+          <div className="flex flex-wrap justify-center gap-4 text-xs">
+            <a href="tel:112" className="text-red-300 underline font-bold">112</a>
+            <button type="button" onClick={() => { try { localStorage.removeItem('balkhash_user_reports'); } catch { /* Storage may be unavailable. */ } }} className="text-slate-300 underline">{lang === 'kk' ? 'Бұрын сақталған хабарламаларды өшіру' : lang === 'ru' ? 'Удалить ранее сохранённые обращения' : 'Delete previously saved reports'}</button>
+          </div>
         </form>
       )}
     </div>

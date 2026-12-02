@@ -62,15 +62,6 @@ const isResortItem = (item: unknown): item is ResortItem => {
   );
 };
 
-const loadStoredReports = (): ResortItem[] => {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem('balkhash_user_reports') || '[]');
-    return Array.isArray(parsed) ? parsed.filter(isResortItem) : [];
-  } catch {
-    return [];
-  }
-};
-
 const loadCachedSheetItems = (): { items: ResortItem[]; fetchedAt: string } | null => {
   try {
     const cached = localStorage.getItem(GOOGLE_SHEET_CACHE_KEY);
@@ -117,20 +108,20 @@ export default function App() {
         JSON.stringify({ items: sheetItems, fetchedAt })
       );
 
-      setDatabase([...mergeWithStaticItems(sheetItems), ...loadStoredReports()]);
+      setDatabase([...mergeWithStaticItems(sheetItems)]);
       setLastUpdated(fetchedAt);
       setDataStatus('online');
     } catch (error) {
       const cached = loadCachedSheetItems();
 
       if (cached?.items?.length) {
-        setDatabase([...mergeWithStaticItems(cached.items), ...loadStoredReports()]);
+        setDatabase([...mergeWithStaticItems(cached.items)]);
         setLastUpdated(cached.fetchedAt);
         setDataStatus('cached');
         return;
       }
 
-      setDatabase([...STATIC_ITEMS, ...loadStoredReports()]);
+      setDatabase([...STATIC_ITEMS]);
       setDataStatus('fallback');
     }
   };
@@ -149,7 +140,7 @@ export default function App() {
       setLang(savedLang);
     }
 
-    setDatabase([...STATIC_ITEMS, ...loadStoredReports()]);
+    setDatabase([...STATIC_ITEMS]);
     refreshSheetData();
   }, []);
 
@@ -192,11 +183,6 @@ export default function App() {
     const next = flag === 'green' ? 'calm' : flag === 'yellow' ? 'windy' : 'storm';
     setWeatherCondition(next);
   }, []);
-
-  // Callback when user submits a new hazard report
-  const handleNewReportSubmitted = (newReport: ResortItem) => {
-    setDatabase(prev => [newReport, ...prev]);
-  };
 
   // Scroll to card when selected via map marker
   const handleSelectMapItem = (id: string | null) => {
@@ -764,7 +750,6 @@ export default function App() {
             {/* Incident Reporting Form */}
             <ReportForm 
               lang={lang} 
-              onReportSubmitted={handleNewReportSubmitted} 
             />
 
           </div>

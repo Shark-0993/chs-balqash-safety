@@ -45,10 +45,10 @@ export const FirstAidGuide: React.FC<FirstAidGuideProps> = ({ lang }) => {
               ? '2. Если свело икроножную мышцу, сильно потяните носок ноги на себя.'
               : '2. If the calf muscle cramps, pull the toes of your foot firmly towards yourself.',
             lang === 'kk'
-              ? '3. Өзіңізбен бірге түйреуіш (булавка) болса, құрысқан тұсты сәл шаншып алыңыз.'
+              ? '3. Көмек шақырып, қауіпсіз жерге жетуге тырысыңыз.'
               : lang === 'ru'
-              ? '3. Уколите сведенное место булавкой (желательно иметь ее на плавках).'
-              : '3. Pinch or prick the cramped muscle (often swimmers carry a safety pin on trunks).',
+              ? '3. Позовите на помощь и постарайтесь добраться до безопасного места.'
+              : '3. Call for help and try to reach a safe place.',
             lang === 'kk'
               ? '4. Су астындағы суық ағыс немесе термоклиннен тез шығуға тырысыңыз.'
               : lang === 'ru'
