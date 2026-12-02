@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 
 type Lang = 'ru' | 'kk' | 'en';
@@ -14,6 +14,28 @@ export function RoadConditions({ lang }: { lang: Lang }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
+  const mapElement = useRef<HTMLDivElement | null>(null);
+  const [mapError, setMapError] = useState(false);
+  useEffect(() => {
+    let map: any;
+    let cancelled = false;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const initialize = () => {
+      if (cancelled || !mapElement.current) return;
+      if (!window.L) {
+        if (++attempts < 50) timer = setTimeout(initialize, 100);
+        else setMapError(true);
+        return;
+      }
+      map = window.L.map(mapElement.current, { scrollWheelZoom: false }).setView([48.6, 73.7], 6);
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+    };
+    initialize();
+    return () => { cancelled = true; clearTimeout(timer); map?.remove(); };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
@@ -36,11 +58,19 @@ export function RoadConditions({ lang }: { lang: Lang }) {
   };
   return <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-4 sm:p-6">
     <div className="flex flex-wrap justify-between items-center gap-3"><h2 className="text-xl font-bold">{t.title}</h2><button type="button" onClick={() => setRevision(v => v + 1)} className="inline-flex items-center gap-2 text-sm font-semibold text-sky-300"><RefreshCw size={16}/>{t.refresh}</button></div>
+    <div ref={mapElement} className="mt-4 h-72 sm:h-96 rounded-xl overflow-hidden bg-slate-800" role="region" aria-label={lang === 'kk' ? 'Қарағанды облысының картасы' : lang === 'ru' ? 'Карта Карагандинской области' : 'Map of Karaganda Region'} />
+    <p className="text-xs text-slate-300 mt-2">{lang === 'kk' ? 'Шолу картасы; жол шектеулері көрсетілмеген.' : lang === 'ru' ? 'Обзорная карта; ограничения движения на ней не отображаются.' : 'Overview map; road restrictions are not shown on it.'}{mapError ? (lang === 'kk' ? ' Карта жүктелмеді.' : lang === 'ru' ? ' Карту загрузить не удалось.' : ' Map failed to load.') : ''}</p>
     <p className="text-sm text-slate-300 mt-3">{t.note}</p>
     <div className="mt-4" aria-live="polite">{error ? <p className="text-amber-300">{t.error}</p> : !data ? <p className="text-slate-300">{t.loading}</p> : <>
       <p className="text-xs text-slate-300 mb-4">{t.fetched}: {format(data.fetchedAt)} · QazAvtoJol</p>
       {data.records.length === 0 ? <p className="text-slate-300">{t.empty}</p> : <ul className="space-y-3">{data.records.map((item, i) => <li key={`${item.id}-${i}`} className="bg-slate-950/70 rounded-xl p-4"><p className="font-bold">{item.name || t.title}</p><p className="mt-1 text-amber-300 text-sm">{t.types[item.restriction - 1]}</p><p className="mt-2 text-slate-200 text-sm whitespace-pre-line">{item.message}</p>{item.startDate && <p className="mt-2 text-xs text-slate-300">{t.start}: {format(item.startDate)}</p>}{item.endDate && <p className="mt-1 text-xs text-slate-300">{t.end}: {format(item.endDate)}</p>}</li>)}</ul>}
     </>}</div>
+    {(error || (data && data.records.length === 0)) && <div className="mt-4 rounded-xl border border-sky-500/30 bg-sky-950/30 p-4">
+      <h3 className="font-bold">{lang === 'kk' ? 'Жолда көмек керек пе?' : lang === 'ru' ? 'Нужна помощь на трассе?' : 'Need help on the road?'}</h3>
+      <p className="text-sm text-slate-200 mt-2">{lang === 'kk' ? 'Жақын жердегі жылыту пункті мен құтқару бөлімшесін нақтылау үшін 112 диспетчеріне қоңырау шалыңыз.' : lang === 'ru' ? 'Свяжитесь с диспетчером 112: уточните ближайший действующий пункт обогрева и подразделение спасателей.' : 'Contact the 112 dispatcher for the nearest open warming shelter and emergency responders.'}</p>
+      <a href="tel:112" className="inline-flex mt-3 rounded-lg bg-red-700 hover:bg-red-800 px-4 py-2 font-bold text-white">112</a>
+      <p className="text-xs text-slate-300 mt-3">{lang === 'kk' ? 'Қарағанды облысы ТЖД: Қарағанды қ., Ерубаев көшесі, 25.' : lang === 'ru' ? 'ДЧС Карагандинской области: г. Караганда, ул. Ерубаева, 25.' : 'Karaganda Region emergency department: 25 Yerubayev Street, Karaganda.'} <a href="https://www.gov.kz/org/emer-karaganda?lang=ru" target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">{lang === 'kk' ? 'Ресми байланыс' : lang === 'ru' ? 'Официальные контакты' : 'Official contacts'}</a></p>
+    </div>}
     <a href="https://ru.qaj.kz/s/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-bold text-sky-300 underline underline-offset-4 mt-4">{t.link} <ExternalLink size={16}/></a>
   </section>;
 }
