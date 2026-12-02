@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Award, CheckCircle, XCircle, RotateCcw, ArrowRight, Printer, Shield } from 'lucide-react';
 import { QUIZ_QUESTIONS, translations } from '../data/db';
+import { escapeHtml } from '../utils/escapeHtml';
 
 interface SafetyQuizProps {
   lang: 'kk' | 'ru' | 'en';
@@ -58,13 +59,13 @@ export const SafetyQuiz: React.FC<SafetyQuizProps> = ({ lang }) => {
   };
 
   const printCertificate = () => {
-    const printContent = document.getElementById('safety-certificate')?.innerHTML;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
 
-    if (printContent) {
-      // Create a print window
-      const printWindow = window.open('', '_blank');
-      if (printWindow) {
-        printWindow.document.write(`
+    printWindow.opener = null;
+    const safeName = escapeHtml(userName);
+
+    printWindow.document.write(`
           <html>
             <head>
               <title>Water Safety Certificate</title>
@@ -148,7 +149,7 @@ export const SafetyQuiz: React.FC<SafetyQuizProps> = ({ lang }) => {
                 <div class="cert-title">${t.certTitle}</div>
                 <div class="cert-subtitle">${t.subtitle.toUpperCase()}</div>
                 <div>This is proudly awarded to:</div>
-                <div class="cert-name">${userName}</div>
+                <div class="cert-name">${safeName}</div>
                 <div class="cert-desc">${t.certDesc}</div>
                 <div class="cert-footer">
                   <div>
@@ -169,9 +170,7 @@ export const SafetyQuiz: React.FC<SafetyQuizProps> = ({ lang }) => {
             </body>
           </html>
         `);
-        printWindow.document.close();
-      }
-    }
+    printWindow.document.close();
   };
 
   // Get current option label dynamically based on language

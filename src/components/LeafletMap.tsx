@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Layers, Maximize2, Navigation as NavIcon, LocateFixed } from 'lucide-react';
 import { ResortItem, translations } from '../data/db';
+import { escapeHtml } from '../utils/escapeHtml';
 
 // Leaflet is loaded via CDN in index.html as window.L
 declare global {
@@ -42,21 +43,33 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const labelLayerRef = useRef<any>(null);
   const [activeLayer, setActiveLayer] = useState<BaseLayer>('satellite');
   const [leafletReady, setLeafletReady] = useState<boolean>(false);
+  const [leafletError, setLeafletError] = useState<boolean>(false);
 
   // Wait for Leaflet CDN
   useEffect(() => {
     let attempts = 0;
+    let cancelled = false;
+
     const check = () => {
+      if (cancelled) return;
+
       if (window.L) {
         setLeafletReady(true);
         return;
       }
+
       attempts += 1;
       if (attempts < 50) {
         setTimeout(check, 100);
+      } else {
+        setLeafletError(true);
       }
     };
+
     check();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const userLocationLayerRef = useRef<any>(null);
@@ -266,6 +279,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         : 'marker-active';
 
       const symbol =
+        item.source === 'user_report' ? '⚠️' :
         item.category === 'rescue_post' ? '🛟' :
         item.category === 'prohibited_zone' || item.status === 'danger' ? '⛔' :
         item.category === 'permitted_beach' ? '🏖️' :
@@ -290,11 +304,12 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         lang === 'kk' ? item.deficienciesKk :
         lang === 'en' ? item.deficienciesEn : item.deficienciesRu;
 
-      const categoryLabel =
-        item.category === 'rescue_post' ? t.navCategories.rescue :
-        item.category === 'prohibited_zone' ? t.navCategories.prohibited :
-        item.category === 'permitted_beach' ? t.navCategories.permitted :
-        t.navCategories.resorts;
+      const categoryLabel = item.source === 'user_report'
+        ? (lang === 'kk' ? 'Тексерілмеген хабарлама' : lang === 'ru' ? 'Непроверенный отчёт' : 'Unverified report')
+        : item.category === 'rescue_post' ? t.navCategories.rescue
+        : item.category === 'prohibited_zone' ? t.navCategories.prohibited
+        : item.category === 'permitted_beach' ? t.navCategories.permitted
+        : t.navCategories.resorts;
 
       const statusLabel =
         item.status === 'ready' ? t.statusReady :
@@ -302,22 +317,28 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         item.status === 'danger' ? t.statusDanger : t.statusActive;
 
       const routeUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
+      const safeCategory = escapeHtml(categoryLabel);
+      const safeName = escapeHtml(name);
+      const safeStatus = escapeHtml(statusLabel);
+      const safeDeficiencies = deficiencies ? escapeHtml(deficiencies) : '';
+      const safeInfo = info ? escapeHtml(info) : '';
+      const safeRouteLabel = escapeHtml(t.routeBtn);
 
       const popupHtml = `
         <div style="min-width: 200px; max-width: 260px;">
           <div style="font-size:10px; color:#f97316; font-weight:800; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">
-            ${categoryLabel}
+            ${safeCategory}
           </div>
           <div style="font-size:13px; font-weight:800; color:#fff; margin-bottom:6px; line-height:1.3;">
-            ${name}
+            ${safeName}
           </div>
           <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">
-            ${statusLabel}
+            ${safeStatus}
           </div>
-          ${deficiencies ? `<div style="background:rgba(249,115,22,0.12); border:1px solid rgba(249,115,22,0.2); padding:6px 8px; border-radius:6px; font-size:11px; color:#fdba74; margin-bottom:6px;">⚠️ ${deficiencies}</div>` : ''}
-          ${info ? `<div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.2); padding:6px 8px; border-radius:6px; font-size:11px; color:#7dd3fc; margin-bottom:8px;">💡 ${info}</div>` : ''}
+          ${safeDeficiencies ? `<div style="background:rgba(249,115,22,0.12); border:1px solid rgba(249,115,22,0.2); padding:6px 8px; border-radius:6px; font-size:11px; color:#fdba74; margin-bottom:6px;">⚠️ ${safeDeficiencies}</div>` : ''}
+          ${safeInfo ? `<div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.2); padding:6px 8px; border-radius:6px; font-size:11px; color:#7dd3fc; margin-bottom:8px;">💡 ${safeInfo}</div>` : ''}
           <div style="display:flex; gap:6px; margin-top:6px;">
-            <a href="${routeUrl}" target="_blank" rel="noopener" style="flex:1; text-align:center; padding:6px 8px; background:linear-gradient(90deg,#ea580c,#f59e0b); color:#fff; border-radius:6px; font-size:11px; font-weight:800; text-decoration:none;">${t.routeBtn}</a>
+            <a href="${routeUrl}" target="_blank" rel="noopener" style="flex:1; text-align:center; padding:6px 8px; background:linear-gradient(90deg,#ea580c,#f59e0b); color:#fff; border-radius:6px; font-size:11px; font-weight:800; text-decoration:none;">${safeRouteLabel}</a>
             <a href="tel:112" style="padding:6px 8px; background:#dc2626; color:#fff; border-radius:6px; font-size:11px; font-weight:800; text-decoration:none;">📞 112</a>
           </div>
         </div>
@@ -397,7 +418,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
             title={lang === 'kk' ? 'Менің орным' : lang === 'ru' ? 'Где я' : 'Where am I'}
           >
             <LocateFixed className={`w-3.5 h-3.5 ${geoState==='locating' ? 'animate-pulse text-emerald-400' : ''}`} />
-            <span>{lang === 'kk' ? 'Где я' : lang === 'ru' ? 'Где я' : 'Where am I'}</span>
+            <span>{lang === 'kk' ? 'Мен қайдамын' : lang === 'ru' ? 'Где я' : 'Where am I'}</span>
           </button>
           <button
             onClick={recenter}
@@ -442,8 +463,20 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         style={{ background: '#04101c' }}
       >
         {!leafletReady && (
-          <div className="absolute inset-0 flex items-center justify-center text-slate-500 text-sm bg-slate-950/80">
-            <span className="animate-pulse">Loading map…</span>
+          <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm bg-slate-950/80 px-6 text-center">
+            {leafletError ? (
+              <span>
+                {lang === 'kk'
+                  ? 'Картаны жүктеу мүмкін болмады. Интернет байланысын тексеріп, бетті жаңартыңыз.'
+                  : lang === 'ru'
+                    ? 'Не удалось загрузить карту. Проверьте соединение и обновите страницу.'
+                    : 'Failed to load the map. Check your connection and refresh the page.'}
+              </span>
+            ) : (
+              <span className="animate-pulse">
+                {lang === 'kk' ? 'Карта жүктелуде…' : lang === 'ru' ? 'Загрузка карты…' : 'Loading map…'}
+              </span>
+            )}
           </div>
         )}
       </div>

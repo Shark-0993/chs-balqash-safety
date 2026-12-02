@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Wind, Waves, Thermometer, RefreshCw, MapPin, Droplets } from 'lucide-react';
 import { translations } from '../data/db';
 import {
@@ -11,7 +11,7 @@ import {
 interface WeatherWidgetProps {
   lang: 'kk' | 'ru' | 'en';
   regionKey: 'balkhash' | 'torangalyk' | 'chubar_tyubek' | 'priozersk';
-  onFlagChange: (flag: 'green' | 'yellow' | 'red') => void;
+  onFlagChange: (flag: 'green' | 'yellow' | 'red' | 'unknown') => void;
 }
 
 export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ lang, regionKey, onFlagChange }) => {
@@ -20,31 +20,58 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ lang, regionKey, o
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshedAt, setRefreshedAt] = useState<Date | null>(null);
+  const requestId = useRef(0);
 
   const loadWeather = useCallback(async () => {
     const profile = WEATHER_PROFILES[regionKey];
     if (!profile) return;
+
+    const currentRequest = ++requestId.current;
     setLoading(true);
     setError(null);
+
     try {
       const data = await fetchWeather(profile.lat, profile.lng);
+      if (currentRequest !== requestId.current) return;
       setSnapshot(data);
       setRefreshedAt(new Date());
       onFlagChange(data.flag);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Weather unavailable');
+    } catch {
+      if (currentRequest !== requestId.current) return;
+      setSnapshot(null);
+      setRefreshedAt(null);
+      setError(
+        lang === 'kk'
+          ? 'Ауа райы деректері қолжетімсіз'
+          : lang === 'ru'
+            ? 'Данные о погоде недоступны'
+            : 'Weather data unavailable'
+      );
+      onFlagChange('unknown');
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) setLoading(false);
     }
+  }, [regionKey, lang, onFlagChange]);
+
+  // Reset stale data when the region changes, but keep the current flag
+  // during routine background refreshes.
+  useEffect(() => {
+    setSnapshot(null);
+    setRefreshedAt(null);
+    setError(null);
+    onFlagChange('unknown');
   }, [regionKey, onFlagChange]);
 
   useEffect(() => {
     loadWeather();
     const id = setInterval(loadWeather, 10 * 60 * 1000);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      requestId.current += 1;
+    };
   }, [loadWeather]);
 
-  const flag = snapshot?.flag ?? 'green';
+  const flag = snapshot?.flag ?? 'unknown';
   const codeMeta = snapshot?.weatherCode != null ? weatherCodeLabels[snapshot.weatherCode] : undefined;
   const regionLabel = t.navRegions[regionKey];
 
@@ -55,7 +82,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ lang, regionKey, o
       dot: 'bg-emerald-500',
       badge: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30',
       bar: 'bg-emerald-500/12 border-emerald-500/25',
-      label: lang==='kk' ? 'Жасыл – шомылу рұқсат' : lang==='ru' ? 'Зелёный – купание разрешено' : 'Green – safe',
+      label: lang==='kk' ? 'Жасыл – жел әлсіз (бағалау)' : lang==='ru' ? 'Зелёный – слабый ветер (оценка)' : 'Green – light wind (estimate)',
     },
     yellow: {
       dot: 'bg-amber-400',
@@ -67,7 +94,13 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ lang, regionKey, o
       dot: 'bg-red-500',
       badge: 'bg-red-500/12 text-red-300 border-red-500/35',
       bar: 'bg-red-950/30 border-red-500/35',
-      label: lang==='kk' ? 'Қызыл – тыйым салынады' : lang==='ru' ? 'Красный – запрещено' : 'Red – prohibited',
+      label: lang==='kk' ? 'Қызыл – қауіпті ауа райы (бағалау)' : lang==='ru' ? 'Красный – опасная погода (оценка)' : 'Red – hazardous weather (estimate)',
+    },
+    unknown: {
+      dot: 'bg-slate-400',
+      badge: 'bg-slate-500/12 text-slate-300 border-slate-500/30',
+      bar: 'bg-slate-800/40 border-white/10',
+      label: lang==='kk' ? 'Деректер жоқ' : lang==='ru' ? 'Нет данных' : 'No data',
     },
   }[flag];
 
@@ -99,7 +132,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ lang, regionKey, o
         <div className="flex items-center gap-2 shrink-0">
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${flagMeta.badge}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${flagMeta.dot} ${flag==='red' ? 'animate-pulse' : ''}`}></span>
-            {flag === 'green' ? 'GREEN' : flag === 'yellow' ? 'YELLOW' : 'RED'}
+            {flag === 'green' ? 'GREEN' : flag === 'yellow' ? 'YELLOW' : flag === 'red' ? 'RED' : 'N/A'}
           </span>
           <button
             onClick={loadWeather}
@@ -131,6 +164,14 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({ lang, regionKey, o
           <div className="text-[9px] uppercase tracking-wider text-slate-500 font-mono flex items-center justify-center gap-1"><Waves className="w-3 h-3 text-slate-400 hidden sm:inline"/>{lang==='kk' ? 'Толқын' : lang==='ru' ? 'Волна' : 'Wave'}</div>
           <div className="text-sm sm:text-base font-black text-white mt-0.5">{fmt(snapshot?.waveHeight ?? null, '')}<span className="text-[10px] font-semibold text-slate-400"> m</span></div>
         </div>
+      </div>
+
+      <div className="mt-1.5 text-[9px] text-slate-500 text-right">
+        {lang === 'kk'
+          ? 'Су температурасы мен толқын биіктігі — болжамды мәндер'
+          : lang === 'ru'
+            ? 'Температура воды и высота волны — расчётные оценки'
+            : 'Water temperature and wave height are estimates'}
       </div>
 
       {/* Compact flag bar */}

@@ -11,7 +11,7 @@ export interface WeatherSnapshot {
   weatherCode: number | null;
   isDay: boolean;
   observedAt: string;
-  flag: 'green' | 'yellow' | 'red';
+  flag: 'green' | 'yellow' | 'red' | 'unknown';
   flagReasonKey: 'calm' | 'windy' | 'storm';
 }
 
@@ -38,8 +38,12 @@ const estimateWaterTemp = (airTemp: number | null): number | null => {
   const month = new Date().getMonth();
   const monthly = balkhashMonthlyWaterTemp[month] ?? 18;
   if (airTemp === null) return monthly;
+
   // Blend ambient air temp with seasonal baseline (water lags ~3-4°C behind air in summer).
-  return Math.round((monthly * 0.7 + (airTemp - 3) * 0.3) * 10) / 10;
+  const estimate = Math.round((monthly * 0.7 + (airTemp - 3) * 0.3) * 10) / 10;
+
+  // Water cannot be colder than freezing or hotter than a reasonable summer surface value.
+  return Math.min(30, Math.max(0, estimate));
 };
 
 const estimateWaveHeight = (windMs: number | null): number | null => {
@@ -55,10 +59,20 @@ const deriveFlag = (
   gusts: number | null,
   weatherCode: number | null
 ): { flag: WeatherSnapshot['flag']; reasonKey: WeatherSnapshot['flagReasonKey'] } => {
-  const effectiveWind = Math.max(windMs ?? 0, gusts ?? 0);
   const stormCodes = new Set([95, 96, 99, 65, 75, 82, 86]); // thunderstorm / heavy rain / heavy snow
 
-  if (effectiveWind >= 12 || (weatherCode !== null && stormCodes.has(weatherCode))) {
+  if (weatherCode !== null && stormCodes.has(weatherCode)) {
+    return { flag: 'red', reasonKey: 'storm' };
+  }
+
+  // Missing wind data must not be presented as a safe green flag.
+  if (windMs === null && gusts === null) {
+    return { flag: 'unknown', reasonKey: 'calm' };
+  }
+
+  const effectiveWind = Math.max(windMs ?? 0, gusts ?? 0);
+
+  if (effectiveWind >= 12) {
     return { flag: 'red', reasonKey: 'storm' };
   }
   if (effectiveWind >= 7) {
@@ -88,6 +102,9 @@ export const fetchWeather = async (lat: number, lng: number): Promise<WeatherSna
   const code = typeof c.weather_code === 'number' ? c.weather_code : null;
 
   const { flag, reasonKey } = deriveFlag(wind, gusts, code);
+  const waveWind = wind === null && gusts === null
+    ? null
+    : Math.max(wind ?? 0, (gusts ?? 0) * 0.6);
 
   return {
     temperatureAir: air !== null ? Math.round(air * 10) / 10 : null,
@@ -95,7 +112,7 @@ export const fetchWeather = async (lat: number, lng: number): Promise<WeatherSna
     windSpeed: wind !== null ? Math.round(wind * 10) / 10 : null,
     windDirection: dir,
     windGusts: gusts !== null ? Math.round(gusts * 10) / 10 : null,
-    waveHeight: estimateWaveHeight(Math.max(wind ?? 0, (gusts ?? 0) * 0.6)),
+    waveHeight: estimateWaveHeight(waveWind),
     weatherCode: code,
     isDay: c.is_day === 1,
     observedAt: c.time ?? new Date().toISOString(),

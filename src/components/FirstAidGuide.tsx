@@ -170,7 +170,7 @@ export const FirstAidGuide: React.FC<FirstAidGuideProps> = ({ lang }) => {
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
             activeTab === 'cpr'
               ? 'bg-red-500/20 border-red-500/50 text-red-400'
-              : 'bg-slate-950/40 border-transparent text-slate-450 hover:text-slate-200'
+              : 'bg-slate-950/40 border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
           {lang === 'kk' ? 'ӨЖР (CPR)' : lang === 'ru' ? 'СЛР (Реанимация)' : 'CPR Protocol'}
@@ -180,7 +180,7 @@ export const FirstAidGuide: React.FC<FirstAidGuideProps> = ({ lang }) => {
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
             activeTab === 'cramp'
               ? 'bg-orange-500/20 border-orange-500/50 text-orange-400'
-              : 'bg-slate-950/40 border-transparent text-slate-450 hover:text-slate-200'
+              : 'bg-slate-950/40 border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
           {lang === 'kk' ? 'Бұлшықет құрысуы' : lang === 'ru' ? 'Судороги' : 'Muscle Cramps'}
@@ -190,7 +190,7 @@ export const FirstAidGuide: React.FC<FirstAidGuideProps> = ({ lang }) => {
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
             activeTab === 'sunstroke'
               ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
-              : 'bg-slate-950/40 border-transparent text-slate-450 hover:text-slate-200'
+              : 'bg-slate-950/40 border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
           {lang === 'kk' ? 'Күн өту' : lang === 'ru' ? 'Солнечный удар' : 'Sunstroke'}
@@ -200,7 +200,7 @@ export const FirstAidGuide: React.FC<FirstAidGuideProps> = ({ lang }) => {
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
             activeTab === 'rip'
               ? 'bg-sky-500/20 border-sky-500/50 text-sky-400'
-              : 'bg-slate-950/40 border-transparent text-slate-450 hover:text-slate-200'
+              : 'bg-slate-950/40 border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
           {lang === 'kk' ? 'Ағыстар мен толқындар' : lang === 'ru' ? 'Ағыстар / Волны' : 'Rip Currents'}
@@ -221,7 +221,7 @@ export const FirstAidGuide: React.FC<FirstAidGuideProps> = ({ lang }) => {
           {active.steps.map((step, idx) => (
             <div 
               key={idx} 
-              className="p-3 bg-slate-950/40 border border-white/5 rounded-xl text-xs sm:text-sm text-slate-350 font-medium leading-relaxed"
+              className="p-3 bg-slate-950/40 border border-white/5 rounded-xl text-xs sm:text-sm text-slate-300 font-medium leading-relaxed"
             >
               {step}
             </div>
@@ -231,7 +231,7 @@ export const FirstAidGuide: React.FC<FirstAidGuideProps> = ({ lang }) => {
         {/* Extra Pro-Tips */}
         <div className="p-3.5 bg-sky-950/20 border border-sky-500/10 rounded-xl flex items-start gap-2.5">
           <Info className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-sky-350 leading-relaxed font-semibold">
+          <div className="text-xs text-sky-300 leading-relaxed font-semibold">
             <span className="font-bold text-sky-400 uppercase mr-1">
               {lang === 'kk' ? 'МАҢЫЗДЫ КЕҢЕС:' : lang === 'ru' ? 'ВАЖНЫЙ СОВЕТ:' : 'PRO TIP:'}
             </span>

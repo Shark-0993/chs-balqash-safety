@@ -94,9 +94,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted 
     e.preventDefault();
     if (!location.trim() || !message.trim()) return;
 
-    const hasCoords = lat !== null && lng !== null;
-    const finalLat = hasCoords ? lat : (REGION_CENTERS[region].lat + (Math.random() - 0.5) * 0.02);
-    const finalLng = hasCoords ? lng : (REGION_CENTERS[region].lng + (Math.random() - 0.5) * 0.02);
+    // Never invent coordinates for an incident report.
+    const finalLat = lat !== null && lng !== null ? lat : null;
+    const finalLng = lat !== null && lng !== null ? lng : null;
 
     const newReport: ResortItem = {
       id: `report-${Date.now()}`,
@@ -114,10 +114,22 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted 
       source: 'user_report'
     };
 
-    // local persistence
-    const savedReports = JSON.parse(localStorage.getItem('balkhash_user_reports') || '[]');
+    // Local persistence is best-effort: storage may be full, blocked or corrupted.
+    let savedReports: ResortItem[] = [];
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem('balkhash_user_reports') || '[]');
+      if (Array.isArray(parsed)) savedReports = parsed as ResortItem[];
+    } catch {
+      savedReports = [];
+    }
+
     savedReports.push(newReport);
-    localStorage.setItem('balkhash_user_reports', JSON.stringify(savedReports));
+
+    try {
+      localStorage.setItem('balkhash_user_reports', JSON.stringify(savedReports));
+    } catch {
+      // Continue to WhatsApp even if local storage is unavailable.
+    }
 
     onReportSubmitted(newReport);
 
@@ -135,8 +147,12 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted 
       `${lang === 'kk' ? 'Аты' : lang === 'ru' ? 'Имя' : 'Name'}: ${name || (lang==='kk'?'Аноним': lang==='ru'?'Аноним':'Anonymous')}`,
       `${lang === 'kk' ? 'Аймақ' : lang === 'ru' ? 'Регион' : 'Region'}: ${regionLabel}`,
       `${lang === 'kk' ? 'Нысан' : lang === 'ru' ? 'Объект' : 'Location'}: ${location}`,
-      hasCoords ? `Coords: ${finalLat.toFixed(6)}, ${finalLng.toFixed(6)}` : null,
-      hasCoords ? `https://maps.google.com/?q=${finalLat},${finalLng}` : null,
+      finalLat !== null && finalLng !== null
+        ? `Coords: ${finalLat.toFixed(6)}, ${finalLng.toFixed(6)}`
+        : null,
+      finalLat !== null && finalLng !== null
+        ? `https://maps.google.com/?q=${finalLat},${finalLng}`
+        : null,
       '',
       (lang === 'kk' ? 'Сипаттама:' : lang === 'ru' ? 'Описание:' : 'Description:'),
       message
@@ -188,11 +204,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted 
             {t.reportSuccess}
           </h4>
           <p className="text-xs text-slate-400 max-w-sm">
-            {lang === 'kk' 
-              ? 'Хабарлама WhatsApp арқылы ТЖД-ға жіберілді және картада қызыл маркер ретінде көрсетіледі.'
+            {lang === 'kk'
+              ? 'WhatsApp-та хабарламаны жіберуді өзіңіз растаңыз. Жергілікті сақтау қолжетімсіз болуы мүмкін.'
               : lang === 'ru'
-              ? 'Сообщение отправлено в WhatsApp ДЧС и отмечено красным маркером на карте.'
-              : 'The message was sent to DES via WhatsApp and marked on the map.'}
+                ? 'Подтвердите отправку сообщения в WhatsApp. Локальное сохранение может быть недоступно.'
+                : 'Confirm sending the message in WhatsApp. Local storage may be unavailable.'}
           </p>
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}

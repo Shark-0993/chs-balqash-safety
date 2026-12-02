@@ -125,8 +125,24 @@ const rowsToObjects = (csv: string): GoogleSheetRow[] => {
 };
 
 const toNumberOrNull = (value: string): number | null => {
-  const parsed = Number(value.replace(',', '.'));
+  const normalized = value.trim();
+  if (!normalized) return null;
+
+  const parsed = Number(normalized.replace(',', '.'));
   return Number.isFinite(parsed) ? parsed : null;
+};
+
+const toValidCoordinates = (
+  rawLat: string,
+  rawLng: string
+): { lat: number; lng: number } | null => {
+  const lat = toNumberOrNull(rawLat);
+  const lng = toNumberOrNull(rawLng);
+
+  if (lat === null || lng === null) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+
+  return { lat, lng };
 };
 
 const isReady = (value: string): boolean => {
@@ -169,13 +185,20 @@ const mapRowToItem = (row: GoogleSheetRow): ResortItem | null => {
     return null;
   }
 
-  const locationLabel = locationMap[row.locationKey] ?? locationMap.locBalkhash;
+  const locationLabel = Object.prototype.hasOwnProperty.call(locationMap, row.locationKey) ? locationMap[row.locationKey] : undefined;
+  if (!locationLabel) {
+    // Never silently place an object in the wrong region.
+    console.warn(`[googleSheet] Unknown locationKey "${row.locationKey}" for row "${row.id}"`);
+    return null;
+  }
+
   const category = mapTypeToCategory(row.type);
   const ready = isReady(row.ready);
   const status: ResortItem['status'] = category === 'rescue_post'
     ? ready ? 'active' : 'not_ready'
     : ready ? 'ready' : 'not_ready';
   const info = getInfo(row, locationLabel);
+  const coordinates = toValidCoordinates(row.lat, row.lng);
 
   return {
     id: `sheet-${row.id}`,
@@ -184,8 +207,8 @@ const mapRowToItem = (row: GoogleSheetRow): ResortItem | null => {
     nameRu: row.name,
     nameKk: row.name,
     nameEn: row.name,
-    lat: toNumberOrNull(row.lat),
-    lng: toNumberOrNull(row.lng),
+    lat: coordinates?.lat ?? null,
+    lng: coordinates?.lng ?? null,
     status,
     infoRu: info.ru,
     infoKk: info.kk,
@@ -197,7 +220,9 @@ const mapRowToItem = (row: GoogleSheetRow): ResortItem | null => {
 };
 
 export const parseGoogleSheetCsv = (csv: string): ResortItem[] => {
-  return rowsToObjects(csv)
+  const normalizedCsv = csv.replace(/^﻿/, '');
+
+  return rowsToObjects(normalizedCsv)
     .map(mapRowToItem)
     .filter((item): item is ResortItem => Boolean(item));
 };

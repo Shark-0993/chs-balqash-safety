@@ -37,11 +37,35 @@ const STATIC_ITEMS = BALKHASH_PORTAL_DB.map(item => ({
   source: item.source ?? 'static'
 })) satisfies ResortItem[];
 
-const STATIC_PROHIBITED_ZONES = STATIC_ITEMS.filter(item => item.category === 'prohibited_zone');
+// IDs are stable within each source. Do not infer identity from names: two
+// different locations may share a name, and the sources have no shared ID map.
+const mergeWithStaticItems = (primaryItems: ResortItem[]): ResortItem[] => {
+  const items = new Map<string, ResortItem>(STATIC_ITEMS.map(item => [item.id, item]));
+  primaryItems.forEach(item => items.set(item.id, item));
+  return [...items.values()];
+};
+
+const isResortItem = (item: unknown): item is ResortItem => {
+  if (!item || typeof item !== 'object') return false;
+  const candidate = item as Partial<ResortItem>;
+
+  return (
+    typeof candidate.id === 'string' &&
+    typeof candidate.region === 'string' &&
+    typeof candidate.category === 'string' &&
+    typeof candidate.nameRu === 'string' &&
+    typeof candidate.nameKk === 'string' &&
+    typeof candidate.nameEn === 'string' &&
+    typeof candidate.status === 'string' &&
+    (typeof candidate.lat === 'number' || candidate.lat === null) &&
+    (typeof candidate.lng === 'number' || candidate.lng === null)
+  );
+};
 
 const loadStoredReports = (): ResortItem[] => {
   try {
-    return JSON.parse(localStorage.getItem('balkhash_user_reports') || '[]') as ResortItem[];
+    const parsed: unknown = JSON.parse(localStorage.getItem('balkhash_user_reports') || '[]');
+    return Array.isArray(parsed) ? parsed.filter(isResortItem) : [];
   } catch {
     return [];
   }
@@ -50,7 +74,15 @@ const loadStoredReports = (): ResortItem[] => {
 const loadCachedSheetItems = (): { items: ResortItem[]; fetchedAt: string } | null => {
   try {
     const cached = localStorage.getItem(GOOGLE_SHEET_CACHE_KEY);
-    return cached ? JSON.parse(cached) : null;
+    if (!cached) return null;
+
+    const parsed = JSON.parse(cached);
+    if (!parsed || !Array.isArray(parsed.items)) return null;
+
+    return {
+      items: parsed.items.filter(isResortItem),
+      fetchedAt: typeof parsed.fetchedAt === 'string' ? parsed.fetchedAt : new Date().toISOString()
+    };
   } catch {
     return null;
   }
@@ -62,7 +94,7 @@ export default function App() {
   const [regionFilter, setRegionFilter] = useState<RegionKey>('balkhash');
   const [categoryFilter, setCategoryFilter] = useState<'permitted' | 'prohibited' | 'rescue' | 'resorts'>('resorts');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [weatherCondition, setWeatherCondition] = useState<'calm' | 'windy' | 'storm'>('calm');
+  const [weatherCondition, setWeatherCondition] = useState<'calm' | 'windy' | 'storm' | 'unknown'>('unknown');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [dataStatus, setDataStatus] = useState<DataStatus>('loading');
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
@@ -85,14 +117,14 @@ export default function App() {
         JSON.stringify({ items: sheetItems, fetchedAt })
       );
 
-      setDatabase([...sheetItems, ...STATIC_PROHIBITED_ZONES, ...loadStoredReports()]);
+      setDatabase([...mergeWithStaticItems(sheetItems), ...loadStoredReports()]);
       setLastUpdated(fetchedAt);
       setDataStatus('online');
     } catch (error) {
       const cached = loadCachedSheetItems();
 
       if (cached?.items?.length) {
-        setDatabase([...cached.items, ...STATIC_PROHIBITED_ZONES, ...loadStoredReports()]);
+        setDatabase([...mergeWithStaticItems(cached.items), ...loadStoredReports()]);
         setLastUpdated(cached.fetchedAt);
         setDataStatus('cached');
         return;
@@ -127,6 +159,18 @@ export default function App() {
     localStorage.setItem('balkhash_pref_lang', newLang);
   };
 
+  // Keep document metadata in sync with the selected language.
+  useEffect(() => {
+    const titles = {
+      kk: 'Балқаш көлінің қауіпсіздігі',
+      ru: 'Безопасность на озере Балхаш',
+      en: 'Lake Balkhash Water Safety'
+    };
+
+    document.documentElement.lang = lang;
+    document.title = titles[lang];
+  }, [lang]);
+
   // Handle safety modal agreement accept
   const handleAcceptAgreement = () => {
     localStorage.setItem('balkhash_safety_agreed', 'true');
@@ -139,7 +183,12 @@ export default function App() {
   };
 
   // Weather flag handler — receives real Open-Meteo derived flag and maps it to local UI severity.
-  const handleWeatherFlag = useCallback((flag: 'green' | 'yellow' | 'red') => {
+  const handleWeatherFlag = useCallback((flag: 'green' | 'yellow' | 'red' | 'unknown') => {
+    if (flag === 'unknown') {
+      setWeatherCondition('unknown');
+      return;
+    }
+
     const next = flag === 'green' ? 'calm' : flag === 'yellow' ? 'windy' : 'storm';
     setWeatherCondition(next);
   }, []);
@@ -170,9 +219,7 @@ export default function App() {
 
       // 2. Filter by Category
       if (categoryFilter === 'permitted') {
-        const isSheetPermittedBeach = item.category === 'permitted_beach' && item.status === 'ready';
-        const isStaticFallbackBeach = item.source === 'static' && item.category === 'resort' && item.status === 'ready';
-        if (!isSheetPermittedBeach && !isStaticFallbackBeach) return false;
+        if (item.category !== 'permitted_beach' || item.status !== 'ready') return false;
       } else if (categoryFilter === 'prohibited') {
         // Not ready status or marked danger or category prohibited
         const isNotReady = item.status === 'not_ready';
@@ -212,8 +259,8 @@ export default function App() {
 
   // Statistics calculation for current region
   const stats = useMemo(() => {
-    const regionItems = database.filter(item => item.region === regionFilter);
-    const permitted = regionItems.filter(item => item.status === 'ready' && item.category !== 'rescue_post').length;
+    const regionItems = database.filter(item => item.region === regionFilter && item.source !== 'user_report');
+    const permitted = regionItems.filter(item => item.status === 'ready' && item.category === 'permitted_beach').length;
     const deficient = regionItems.filter(item => item.status === 'not_ready' || item.status === 'danger' || item.category === 'prohibited_zone').length;
     const rescue = regionItems.filter(item => item.category === 'rescue_post').length;
 
@@ -354,7 +401,7 @@ export default function App() {
 
           <div className="flex gap-4 items-center shrink-0 bg-slate-950/50 p-4 border border-white/5 rounded-2xl">
             <div className="text-right">
-              <span className="text-[10px] text-slate-550 block font-mono">EMERGENCY LINE</span>
+              <span className="text-[10px] text-slate-500 block font-mono">EMERGENCY LINE</span>
               <EmergencyCallButton
                 number="112"
                 lang={lang}
@@ -366,7 +413,7 @@ export default function App() {
             </div>
             <div className="h-10 w-px bg-white/10"></div>
             <div className="text-right">
-              <span className="text-[10px] text-slate-550 block font-mono">MEDICAL SERVICE</span>
+              <span className="text-[10px] text-slate-500 block font-mono">MEDICAL SERVICE</span>
               <EmergencyCallButton
                 number="103"
                 lang={lang}
@@ -409,7 +456,7 @@ export default function App() {
             <div className="grid grid-cols-3 gap-4">
               
               <div className="bg-slate-900/60 border border-white/10 p-4 rounded-2xl shadow-md text-center flex flex-col justify-center">
-                <span className="text-[10px] font-mono text-slate-550 uppercase tracking-widest block">
+                <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block">
                   {t.statsTotal}
                 </span>
                 <span className="text-xl md:text-3xl font-black text-sky-400 mt-1">
@@ -479,7 +526,7 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="text-xs font-mono text-slate-450 font-bold self-center">
+                <div className="text-xs font-mono text-slate-400 font-bold self-center">
                   {t.filterResultCount.replace('{{count}}', filteredItems.length.toString())}
                 </div>
               </div>
@@ -537,7 +584,7 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[600px] overflow-y-auto pr-1">
                 {filteredItems.length === 0 ? (
                   <div className="col-span-2 py-12 text-center bg-slate-950/40 border border-white/5 rounded-2xl">
-                    <HelpCircle className="w-10 h-10 text-slate-650 mx-auto mb-2 animate-bounce" />
+                    <HelpCircle className="w-10 h-10 text-slate-600 mx-auto mb-2 animate-bounce" />
                     <span className="text-sm font-extrabold text-slate-400 block">
                       {lang === 'kk' ? 'Ештеңе табылмады' : lang === 'ru' ? 'Ничего не найдено' : 'No results found'}
                     </span>
@@ -568,9 +615,11 @@ export default function App() {
                           {/* Card Category Header */}
                           <div className="flex items-center justify-between">
                             <span className="text-[10px] font-mono font-bold tracking-wider text-slate-500 uppercase">
-                              {item.category === 'rescue_post' 
-                                ? t.navCategories.rescue 
-                                : item.category === 'prohibited_zone' 
+                              {item.source === 'user_report'
+                                ? (lang === 'kk' ? 'Тексерілмеген хабарлама' : lang === 'ru' ? 'Непроверенный отчёт' : 'Unverified report')
+                                : item.category === 'rescue_post'
+                                ? t.navCategories.rescue
+                                : item.category === 'prohibited_zone'
                                 ? t.navCategories.prohibited
                                 : item.category === 'permitted_beach'
                                 ? t.navCategories.permitted
@@ -612,14 +661,14 @@ export default function App() {
                           {/* Render Deficiencies if they exist */}
                           {item.status === 'not_ready' && deficiencies && (
                             <div className="bg-orange-950/20 border border-orange-500/10 p-2.5 rounded-lg text-xs font-semibold text-orange-400 leading-relaxed">
-                              <span className="block text-[10px] text-orange-550 uppercase tracking-widest font-mono mb-1">{t.deficiencies}</span>
+                              <span className="block text-[10px] text-orange-500 uppercase tracking-widest font-mono mb-1">{t.deficiencies}</span>
                               ⚠️ {deficiencies}
                             </div>
                           )}
 
                           {/* Render Extra Info if exists */}
                           {info && (
-                            <div className="bg-sky-950/20 border border-sky-500/10 p-2.5 rounded-lg text-xs text-sky-350 leading-relaxed">
+                            <div className="bg-sky-950/20 border border-sky-500/10 p-2.5 rounded-lg text-xs text-sky-300 leading-relaxed">
                               💡 {info}
                             </div>
                           )}
@@ -646,7 +695,7 @@ export default function App() {
                           ) : (
                             <button
                               disabled
-                              className="px-3.5 py-1.5 bg-slate-950 text-slate-650 text-xs font-bold rounded-lg flex items-center gap-1.5 border border-transparent cursor-not-allowed opacity-50"
+                              className="px-3.5 py-1.5 bg-slate-950 text-slate-600 text-xs font-bold rounded-lg flex items-center gap-1.5 border border-transparent cursor-not-allowed opacity-50"
                             >
                               <Navigation className="w-3.5 h-3.5" />
                               <span>{t.routeBtn}</span>
