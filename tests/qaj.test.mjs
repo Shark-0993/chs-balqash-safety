@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { selectKaraganda } from '../server/qaj-utils.js';
+import { selectKaraganda, selectRestrictions } from '../server/qaj-utils.js';
 import handler from '../api/road-conditions.js';
 
 test('keeps only explicit Karaganda-region restriction notices', () => {
@@ -16,4 +16,13 @@ test('fails closed when the upstream service is unavailable', async () => {
   const result = { headers: {}, setHeader(name, value) { this.headers[name] = value; }, status(value) { this.statusCode = value; return this; }, json(body) { this.body = body; return this; } };
   try { await handler({ method: 'GET' }, result); assert.equal(result.statusCode, 502); assert.equal(result.body.error, 'source_unavailable'); assert.equal(result.headers['Cache-Control'], 'no-store'); }
   finally { globalThis.fetch = oldFetch; }
+});
+
+test('includes restrictions from all regions without presenting open roads as closed', () => {
+  const data = { features: [
+    { gid: 1, attributes: { closed: 1, message_ru: 'Ограничение в Акмолинской области' } },
+    { gid: 2, attributes: { closed: 2, message_ru: 'Ограничение в Карагандинской области' } },
+    { gid: 3, attributes: { closed: 0, message_ru: 'Открыто движение' } },
+  ] };
+  assert.deepEqual(selectRestrictions(data).map(x => x.id), ['1', '2']);
 });
