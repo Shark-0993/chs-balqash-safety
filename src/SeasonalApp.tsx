@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownRight, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Flame, LifeBuoy, MapPin, Menu, Phone, Shield, Snowflake, X } from 'lucide-react';
 import App from './App';
 import { ReportForm } from './components/ReportForm';
@@ -91,7 +91,26 @@ function LegalSlider({ items, lang }: { items: Legal[]; lang: Lang }) {
   </section>;
 }
 function TipGrid({ items, lang }: { items: Tip[]; lang: Lang }) {
-  return <section><div className="flex items-end justify-between gap-4 mb-5"><div><p className="text-xs uppercase tracking-[.2em] text-sky-300 font-bold">GUIDE / 01</p><h2 className="text-2xl font-bold mt-2">{c.learn[lang]}</h2></div></div><div className="grid md:grid-cols-2 gap-4">{items.map((tip, i) => <article key={i} className="bg-slate-900/65 border border-white/10 rounded-2xl p-6"><div className="text-sky-300 font-bold text-sm">0{i + 1} /</div><h3 className="font-bold text-lg mt-4">{tip.title[lang]}</h3><p className="text-slate-300 text-sm leading-relaxed mt-2">{tip.body[lang]}</p></article>)}</div></section>;
+  const [index, setIndex] = useState(0);
+  const startX = useRef<number | null>(null);
+  useEffect(() => setIndex(0), [items]);
+  const active = Math.min(index, items.length - 1);
+  const tip = items[active];
+  const move = (direction: number) => setIndex(current => (Math.min(current, items.length - 1) + direction + items.length) % items.length);
+  if (!tip) return null;
+  return <section aria-label={c.learn[lang]}>
+    <div className="flex items-end justify-between gap-4 mb-5"><div><p className="text-xs uppercase tracking-[.2em] text-sky-300 font-bold">GUIDE / 01</p><h2 className="text-2xl font-bold mt-2">{c.learn[lang]}</h2></div></div>
+    <div aria-live="polite" aria-atomic="true" aria-roledescription={lang === 'en' ? 'carousel' : 'слайдер'}>
+      <article className="bg-slate-900/65 border border-white/10 rounded-2xl p-6 sm:p-8" onTouchStart={event => { startX.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={event => { const start = startX.current; startX.current = null; const end = event.changedTouches[0]?.clientX; if (start !== null && end !== undefined && Math.abs(end - start) > 60) move(end < start ? 1 : -1); }}>
+        <div className="text-sky-300 font-bold text-sm">{String(active + 1).padStart(2, '0')} / {items.length}</div><h3 className="font-bold text-lg mt-4">{tip.title[lang]}</h3><p className="text-slate-300 text-sm leading-relaxed mt-2">{tip.body[lang]}</p>
+      </article>
+    </div>
+    {items.length > 1 && <div className="flex items-center justify-between gap-3 mt-3">
+      <button type="button" onClick={() => move(-1)} aria-label={c.previous[lang]} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-100 hover:bg-white/10"><ChevronLeft size={18}/>{lang === 'kk' ? 'Алдыңғы' : lang === 'ru' ? 'Назад' : 'Previous'}</button>
+      <span className="text-sm text-slate-300">{active + 1} / {items.length}</span>
+      <button type="button" onClick={() => move(1)} aria-label={c.next[lang]} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-100 hover:bg-white/10">{lang === 'kk' ? 'Келесі' : lang === 'ru' ? 'Далее' : 'Next'}<ChevronRight size={18}/></button>
+    </div>}
+  </section>;
 }
 function RouteHeading({ page, lang, description, title }: { page: Page; lang: Lang; description: Text; title?: Text }) {
   return <div className="py-9 sm:py-12"><a href="#/" className="inline-flex items-center gap-2 text-slate-400 text-sm hover:text-white"><ArrowLeft size={16}/>{c.homeLink[lang]}</a><p className="text-sky-300 text-xs font-bold tracking-[.2em] uppercase mt-8">BALKHASH SAFETY / {page.toUpperCase()}</p><h1 className="text-3xl sm:text-5xl font-black tracking-tight mt-3">{(title ?? labels[page])[lang]}</h1><p className="text-slate-300 max-w-2xl mt-4 text-base sm:text-lg leading-relaxed">{description[lang]}</p></div>;
