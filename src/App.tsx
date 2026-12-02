@@ -28,7 +28,6 @@ import { SafetyQuiz } from './components/SafetyQuiz';
 import { ReportForm } from './components/ReportForm';
 import { FirstAidGuide } from './components/FirstAidGuide';
 import { RoadConditions } from './components/RoadConditions';
-import { TelegramRoadFeed } from './components/TelegramRoadFeed';
 
 type DataStatus = 'loading' | 'online' | 'cached' | 'fallback' | 'error';
 
@@ -758,7 +757,7 @@ export default function App() {
 
         </div>
 
-        <div id="roads" className="mt-10"><RoadConditions lang={lang}/><TelegramRoadFeed lang={lang}/></div>
+        <div id="roads" className="mt-10"><RoadConditions lang={lang}/></div>
       </main>
 
       {/* Footer Credits */}

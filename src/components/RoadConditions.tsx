@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 
 type Lang = 'ru' | 'kk' | 'en';
-type RecordItem = { id: string; name: string; message: string; restriction: number; startDate: string | null; endDate: string | null };
-type Data = { records: RecordItem[]; fetchedAt: string; limitReached?: boolean };
+type RecordItem = { id: string; name: string; message: string; restriction: number; startDate: string | null; endDate: string | null; geometry: { type: 'MultiLineString'; coordinates: number[][][] } | null };
+type Data = { records: RecordItem[]; fetchedAt: string; limitReached?: boolean; missingGeometry: number };
 const translations = {
   ru: { title: 'Ограничения на дорогах Казахстана', loading: 'Загрузка данных…', error: 'Не удалось загрузить данные КазАвтоЖола. Проверьте ситуацию у источника или по номеру 1403.', empty: 'Записей об ограничениях не найдено. Это не означает, что дороги открыты.', note: 'Записи ситуационного центра по Казахстану могут быть устаревшими или неполными. Время получения не означает время проверки. Перед поездкой проверьте карту и позвоните 1403.', fetched: 'Получено', link: 'Карта КазАвтоЖола', refresh: 'Обновить', types: ['Для всех видов транспорта', 'Для грузовых с прицепом', 'Для дизельного и общественного транспорта', 'Для легковых автомобилей'], start: 'Начало', end: 'Окончание по данным источника' },
   kk: { title: 'Қазақстан жолдарындағы шектеулер', loading: 'Деректер жүктелуде…', error: 'ҚазАвтоЖол деректерін жүктеу мүмкін болмады. Жағдайды дереккөзден немесе 1403 нөмірінен тексеріңіз.', empty: 'Шектеулер туралы жазбалар табылмады. Бұл жолдар ашық дегенді білдірмейді.', note: 'Қазақстан бойынша ахуал орталығының жазбалары ескірген немесе толық болмауы мүмкін. Алынған уақыт тексеру уақытын білдірмейді. Жолға шығарда картаны тексеріп, 1403 нөміріне хабарласыңыз.', fetched: 'Алынды', link: 'ҚазАвтоЖол картасы', refresh: 'Жаңарту', types: ['Барлық көлік түрлері үшін', 'Тіркемесі бар жүк көлігі үшін', 'Дизель және қоғамдық көлік үшін', 'Жеңіл көлік үшін'], start: 'Басталуы', end: 'Дереккөздегі аяқталу уақыты' },
@@ -16,8 +16,9 @@ export function RoadConditions({ lang }: { lang: Lang }) {
   const [revision, setRevision] = useState(0);
   const mapElement = useRef<HTMLDivElement | null>(null);
   const [mapError, setMapError] = useState(false);
+  const [map, setMap] = useState<any>(null);
   useEffect(() => {
-    let map: any;
+    let instance: any;
     let cancelled = false;
     let attempts = 0;
     let timer: ReturnType<typeof setTimeout>;
@@ -28,13 +29,14 @@ export function RoadConditions({ lang }: { lang: Lang }) {
         else setMapError(true);
         return;
       }
-      map = window.L.map(mapElement.current, { scrollWheelZoom: false }).setView([48.6, 73.7], 6);
+      instance = window.L.map(mapElement.current, { scrollWheelZoom: false }).setView([48.6, 73.7], 5);
       window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      }).addTo(map);
+      }).addTo(instance);
+      setMap(instance);
     };
     initialize();
-    return () => { cancelled = true; clearTimeout(timer); map?.remove(); };
+    return () => { cancelled = true; clearTimeout(timer); instance?.remove(); };
   }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -51,6 +53,21 @@ export function RoadConditions({ lang }: { lang: Lang }) {
     const timer = setInterval(load, 300000);
     return () => { controller.abort(); clearInterval(timer); };
   }, [revision]);
+  useEffect(() => {
+    if (!map || !window.L || !data) return;
+    const group = window.L.layerGroup().addTo(map);
+    const colors = ['#ef4444', '#eab308', '#f97316', '#a855f7'];
+    for (const item of data.records) {
+      if (!item.geometry) continue;
+      const popup = document.createElement('div');
+      const heading = document.createElement('strong'); heading.textContent = item.name || t.title;
+      const type = document.createElement('p'); type.textContent = t.types[item.restriction - 1] || '';
+      const message = document.createElement('p'); message.textContent = item.message;
+      popup.append(heading, type, message);
+      window.L.geoJSON({ type: 'Feature', properties: {}, geometry: item.geometry }, { style: { color: colors[item.restriction - 1], weight: 5, opacity: 0.95 } }).bindPopup(popup).addTo(group);
+    }
+    return () => { group.remove(); };
+  }, [map, data, lang]);
   const format = (value: string | null) => {
     if (!value) return null;
     const date = new Date(value);
@@ -58,8 +75,10 @@ export function RoadConditions({ lang }: { lang: Lang }) {
   };
   return <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-4 sm:p-6">
     <div className="flex flex-wrap justify-between items-center gap-3"><h2 className="text-xl font-bold">{t.title}</h2><button type="button" onClick={() => setRevision(v => v + 1)} className="inline-flex items-center gap-2 text-sm font-semibold text-sky-300"><RefreshCw size={16}/>{t.refresh}</button></div>
-    <div ref={mapElement} className="mt-4 h-72 sm:h-96 rounded-xl overflow-hidden bg-slate-800" role="region" aria-label={lang === 'kk' ? 'Қарағанды облысының картасы' : lang === 'ru' ? 'Карта Карагандинской области' : 'Map of Karaganda Region'} />
-    <p className="text-xs text-slate-300 mt-2">{lang === 'kk' ? 'Шолу картасы; жол шектеулері көрсетілмеген.' : lang === 'ru' ? 'Обзорная карта; ограничения движения на ней не отображаются.' : 'Overview map; road restrictions are not shown on it.'}{mapError ? (lang === 'kk' ? ' Карта жүктелмеді.' : lang === 'ru' ? ' Карту загрузить не удалось.' : ' Map failed to load.') : ''}</p>
+    <div ref={mapElement} className="mt-4 h-72 sm:h-96 rounded-xl overflow-hidden bg-slate-800" role="region" aria-label={lang === 'kk' ? 'Қазақстан жолдарындағы шектеулер картасы' : lang === 'ru' ? 'Карта ограничений дорог Казахстана' : 'Map of road restrictions in Kazakhstan'} />
+    <p className="text-xs text-slate-300 mt-2">{mapError ? (lang === 'kk' ? 'Карта жүктелмеді.' : lang === 'ru' ? 'Карту загрузить не удалось.' : 'Map failed to load.') : error ? (lang === 'kk' ? 'Шектеулер қабатын жүктеу мүмкін болмады. Карта жолдардың ашық екенін білдірмейді.' : lang === 'ru' ? 'Слой ограничений не загружен. Карта не означает, что дороги открыты.' : 'Restriction layer unavailable. The map does not mean roads are open.') : !data ? t.loading : (lang === 'kk' ? 'Сызықтар — ҚазАвтоЖол дерегіндегі қозғалыс шектеулері. Толығырақ көру үшін сызықты басыңыз.' : lang === 'ru' ? 'Линии — ограничения движения по данным КазАвтоЖола. Нажмите на участок для подробностей.' : 'Lines show QazAvtoJol traffic restrictions. Select a segment for details.')}</p>
+    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-200">{t.types.map((label, i) => <li key={label} className="flex items-center gap-1.5"><span aria-hidden="true" className="w-6 h-1 rounded" style={{ backgroundColor: ['#ef4444', '#eab308', '#f97316', '#a855f7'][i] }}/>{label}</li>)}</ul>
+    {data && data.missingGeometry > 0 && <p className="text-amber-300 text-xs mt-2">{lang === 'kk' ? `Картада көрсетілмеген жазбалар: ${data.missingGeometry}.` : lang === 'ru' ? `Не отображены на карте из-за отсутствия геометрии: ${data.missingGeometry}.` : `Records not shown on the map due to missing geometry: ${data.missingGeometry}.`}</p>}
     <p className="text-sm text-slate-300 mt-3">{t.note}</p>
     <div className="mt-4" aria-live="polite">{error ? <p className="text-amber-300">{t.error}</p> : !data ? <p className="text-slate-300">{t.loading}</p> : <>
       <p className="text-xs text-slate-300 mb-4">{t.fetched}: {format(data.fetchedAt)} · QazAvtoJol</p>
