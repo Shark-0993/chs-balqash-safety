@@ -30,18 +30,18 @@ const questions: Record<Topic, { q: Text; a: Text }[]> = {
     { q: t('Как распознать опасность угарного газа?', 'Көміртек тотығының қаупін қалай анықтауға болады?', 'How can carbon monoxide be detected?'), a: t('Угарный газ не имеет цвета и запаха; установить его наличие без датчика невозможно. При подозрении немедленно выйдите на свежий воздух и позвоните 112.', 'Көміртек тотығы түссіз әрі иіссіз; оны датчиксіз анықтау мүмкін емес. Күдік болса, дереу таза ауаға шығып, 112-ге қоңырау шалыңыз.', 'Carbon monoxide has no colour or smell and cannot be detected without an alarm. If suspected, immediately get outside and call 112.') },
   ],
 };
-export function Preparedness({ lang, topic }: { lang: Lang; topic: Topic }) {
+export function Preparedness({ lang, topic, hideChecklist = false }: { lang: Lang; topic: Topic; hideChecklist?: boolean }) {
   const key = `balkhash_checklist_${topic}`;
   const [checked, setChecked] = useState<number[]>(() => { try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value.filter((x: unknown) => Number.isInteger(x) && Number(x) >= 0 && Number(x) < options[topic].length) : []; } catch { return []; } });
-  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(checked)); } catch { /* Storage is optional */ } }, [checked, key]);
+  useEffect(() => { if (hideChecklist) return; try { localStorage.setItem(key, JSON.stringify(checked)); } catch { /* Storage is optional */ } }, [checked, key, hideChecklist]);
   const total = options[topic].length;
-  return <div className="grid lg:grid-cols-2 gap-5">
-    <section className="border border-sky-400/20 rounded-3xl bg-gradient-to-br from-sky-950/60 to-slate-900/70 p-6 sm:p-8">
+  return <div className={hideChecklist ? 'grid gap-5' : 'grid lg:grid-cols-2 gap-5'}>
+    {!hideChecklist && <section className="border border-sky-400/20 rounded-3xl bg-gradient-to-br from-sky-950/60 to-slate-900/70 p-6 sm:p-8">
       <div className="flex justify-between gap-4 items-start"><div><p className="text-xs text-sky-300 font-bold uppercase tracking-[.18em]">{copy.eyebrow[lang]}</p><h2 className="text-2xl font-bold mt-2">{heading[topic][lang]}</h2></div><ClipboardCheck className="text-sky-300 shrink-0"/></div>
       <div className="flex justify-between text-sm mt-6 text-slate-200"><span>{copy.completed[lang]}</span><span aria-live="polite">{checked.length} / {total}</span></div><div className="mt-2 h-1.5 bg-slate-700 rounded-full overflow-hidden" aria-hidden="true"><div className="h-full bg-sky-400 transition-[width] duration-300" style={{ width: `${checked.length / total * 100}%` }}/></div>
       <div className="mt-5 space-y-2">{options[topic].map((item, i) => <label key={i} className="flex items-start gap-3 rounded-xl bg-slate-950/40 hover:bg-slate-950/70 px-4 py-3 text-sm text-slate-200 cursor-pointer"><input type="checkbox" checked={checked.includes(i)} onChange={e => setChecked(prev => e.target.checked ? [...prev, i] : prev.filter(x => x !== i))} className="mt-1 w-4 h-4 accent-sky-400 shrink-0"/><span>{item[lang]}</span></label>)}</div>
       <div className="flex items-start justify-between gap-4 mt-4"><p className="text-xs leading-relaxed text-slate-300">{copy.note[lang]}</p><button type="button" onClick={() => setChecked([])} className="text-xs text-sky-300 font-semibold flex items-center gap-1 shrink-0"><RotateCcw size={14}/>{copy.reset[lang]}</button></div>
-    </section>
+    </section>}
     <section className="border border-white/10 rounded-3xl bg-slate-900/70 p-6 sm:p-8"><div className="flex justify-between items-start"><div><p className="text-xs text-sky-300 font-bold uppercase tracking-[.18em]">{copy.ask[lang]}</p><h2 className="text-2xl font-bold mt-2">{copy.questions[lang]}</h2></div><CheckCircle2 className="text-sky-300"/></div><div className="mt-5 divide-y divide-white/10">{questions[topic].map((item, i) => <details key={i} className="group py-4"><summary className="cursor-pointer flex list-none justify-between gap-4 font-semibold text-sm sm:text-base">{item.q[lang]}<ChevronDown size={18} className="shrink-0 text-sky-300 group-open:rotate-180 transition-transform"/></summary><p className="text-sm text-slate-300 leading-relaxed mt-3">{item.a[lang]}</p></details>)}</div><a href="tel:112" className="mt-4 inline-flex items-center gap-2 text-sm text-red-200 font-bold"><PhoneCall size={16}/>112</a></section>
   </div>;
 }
