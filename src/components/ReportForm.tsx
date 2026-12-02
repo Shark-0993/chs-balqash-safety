@@ -5,6 +5,7 @@ import { RegionKey, ResortItem, translations } from '../data/db';
 interface ReportFormProps {
   lang: 'kk' | 'ru' | 'en';
   onReportSubmitted: (newReport: ResortItem) => void;
+  offSeason?: boolean;
 }
 
 const REGION_CENTERS: Record<RegionKey, { lat: number; lng: number; zoom: number }> = {
@@ -20,7 +21,7 @@ declare global {
 
 const WHATSAPP_NUMBER = '77053268698'; // +7 705 326 8698
 
-export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted }) => {
+export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted, offSeason = false }) => {
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [message, setMessage] = useState('');
@@ -184,7 +185,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted 
             {t.reportTitle}
           </h3>
           <p className="text-xs text-slate-400">
-            {t.reportDesc}
+            {offSeason ? (lang === 'kk' ? 'Мұздағы немесе көлдегі қауіпті жағдай туралы хабарлаңыз.' : lang === 'ru' ? 'Сообщите об опасной ситуации на льду или озере.' : 'Report a hazard on the ice or lake.') : t.reportDesc}
           </p>
         </div>
         <a
@@ -256,14 +257,14 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted 
           {/* Location / coordinates picker */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-              {t.reportLoc} *
+              {offSeason ? (lang === 'kk' ? 'Оқиға орны' : lang === 'ru' ? 'Место происшествия' : 'Incident location') : t.reportLoc} *
             </label>
             <input
               type="text"
               required
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder={lang === 'kk' ? 'Жағажай немесе демалыс орнының атауы' : lang === 'ru' ? 'Название зоны отдыха или дикого пляжа' : 'Resort or beach name'}
+              placeholder={offSeason ? (lang === 'kk' ? 'Оқиға орны' : lang === 'ru' ? 'Опишите место на озере' : 'Describe the location') : (lang === 'kk' ? 'Жағажай немесе демалыс орнының атауы' : lang === 'ru' ? 'Название зоны отдыха или дикого пляжа' : 'Resort or beach name')}
               className="w-full px-3 py-2.5 bg-slate-950 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 transition-colors"
             />
 
@@ -337,7 +338,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted 
           {/* Hazard Details */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-              {t.reportMsg} *
+              {offSeason ? (lang === 'kk' ? 'Қауіп сипаттамасы' : lang === 'ru' ? 'Описание опасности' : 'Describe the hazard') : t.reportMsg} *
             </label>
             <textarea
               required
