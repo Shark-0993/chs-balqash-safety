@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from 'lucide-react';
 
 type Lang = 'ru' | 'kk' | 'en';
 type RecordItem = { id: string; name: string; message: string; restriction: number; startDate: string | null; endDate: string | null; geometry: { type: 'MultiLineString'; coordinates: number[][][] } | null };
@@ -14,6 +14,8 @@ export function RoadConditions({ lang }: { lang: Lang }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const touchStart = useRef<number | null>(null);
   const mapElement = useRef<HTMLDivElement | null>(null);
   const [mapError, setMapError] = useState(false);
   const [map, setMap] = useState<any>(null);
@@ -68,6 +70,11 @@ export function RoadConditions({ lang }: { lang: Lang }) {
     }
     return () => { group.remove(); };
   }, [map, data, lang]);
+  const activeIndex = data?.records.length ? Math.min(slideIndex, data.records.length - 1) : 0;
+  const moveSlide = (direction: number) => {
+    const count = data?.records.length || 0;
+    if (count) setSlideIndex((activeIndex + direction + count) % count);
+  };
   const format = (value: string | null) => {
     if (!value) return null;
     const date = new Date(value);
@@ -83,7 +90,19 @@ export function RoadConditions({ lang }: { lang: Lang }) {
     <div className="mt-4" aria-live="polite">{error ? <p className="text-amber-300">{t.error}</p> : !data ? <p className="text-slate-300">{t.loading}</p> : <>
       <p className="text-xs text-slate-300 mb-4">{t.fetched}: {format(data.fetchedAt)} · QazAvtoJol</p>
       {data.limitReached && <p className="text-amber-300 mb-3">{lang === 'kk' ? 'Дереккөз жазбаларының шегіне жетті: тізім толық емес болуы мүмкін.' : lang === 'ru' ? 'Достигнут лимит записей источника: список может быть неполным.' : 'The source record limit was reached: the list may be incomplete.'}</p>}
-      {data.records.length === 0 ? <p className="text-slate-300">{t.empty}</p> : <ul className="space-y-3">{data.records.map((item, i) => <li key={`${item.id}-${i}`} className="bg-slate-950/70 rounded-xl p-4"><p className="font-bold">{item.name || t.title}</p><p className="mt-1 text-amber-300 text-sm">{t.types[item.restriction - 1]}</p><p className="mt-2 text-slate-200 text-sm whitespace-pre-line">{item.message}</p>{item.startDate && <p className="mt-2 text-xs text-slate-300">{t.start}: {format(item.startDate)}</p>}{item.endDate && <p className="mt-1 text-xs text-slate-300">{t.end}: {format(item.endDate)}</p>}</li>)}</ul>}
+      {data.records.length === 0 ? <p className="text-slate-300">{t.empty}</p> : <div aria-roledescription={lang === 'ru' ? 'слайдер' : lang === 'kk' ? 'слайдер' : 'carousel'} aria-label={t.title}>
+        {(() => {
+          const item = data.records[activeIndex];
+          return <article key={`${item.id}-${activeIndex}`} className="bg-slate-950/70 rounded-xl p-4 sm:p-5" onTouchStart={event => { touchStart.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={event => { const start = touchStart.current; touchStart.current = null; const end = event.changedTouches[0]?.clientX; if (start !== null && end !== undefined && Math.abs(end - start) > 60) moveSlide(end < start ? 1 : -1); }}>
+            <p className="font-bold">{item.name || t.title}</p><p className="mt-1 text-amber-300 text-sm">{t.types[item.restriction - 1]}</p><p className="mt-2 text-slate-200 text-sm whitespace-pre-line">{item.message}</p>{item.startDate && <p className="mt-2 text-xs text-slate-300">{t.start}: {format(item.startDate)}</p>}{item.endDate && <p className="mt-1 text-xs text-slate-300">{t.end}: {format(item.endDate)}</p>}
+          </article>;
+        })()}
+        {data.records.length > 1 && <div className="flex items-center justify-between gap-3 mt-3">
+          <button type="button" onClick={() => moveSlide(-1)} aria-label={lang === 'kk' ? 'Алдыңғы хабарлама' : lang === 'ru' ? 'Предыдущее сообщение' : 'Previous notice'} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-100 hover:bg-white/10"><ChevronLeft size={18}/>{lang === 'kk' ? 'Алдыңғы' : lang === 'ru' ? 'Назад' : 'Previous'}</button>
+          <span className="text-sm text-slate-300" aria-label={lang === 'kk' ? 'Хабарлама нөмірі' : lang === 'ru' ? 'Номер сообщения' : 'Notice number'}>{activeIndex + 1} / {data.records.length}</span>
+          <button type="button" onClick={() => moveSlide(1)} aria-label={lang === 'kk' ? 'Келесі хабарлама' : lang === 'ru' ? 'Следующее сообщение' : 'Next notice'} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-sm text-slate-100 hover:bg-white/10">{lang === 'kk' ? 'Келесі' : lang === 'ru' ? 'Далее' : 'Next'}<ChevronRight size={18}/></button>
+        </div>}
+      </div>}
     </>}</div>
     {(error || (data && data.records.length === 0)) && <div className="mt-4 rounded-xl border border-sky-500/30 bg-sky-950/30 p-4">
       <h3 className="font-bold">{lang === 'kk' ? 'Жолда көмек керек пе?' : lang === 'ru' ? 'Нужна помощь на трассе?' : 'Need help on the road?'}</h3>
