@@ -313,9 +313,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, offSeason = false 
             <span>{lang === 'kk' ? 'Хабарламаны тексеру' : lang === 'ru' ? 'Проверить сообщение' : 'Review message'}</span>
           </button>
           <p className="text-xs text-slate-400 text-center">
-            {lang==='kk' ? 'Төтенше жағдайда 112 нөміріне қоңырау шалыңыз. WhatsApp нөмірінің ТЖД-ға тиесілігі расталмаған. Деректер құрылғыда сақталмайды; бұрын сақталған деректерді браузер баптауларында өшіруге болады.' :
-             lang==='ru' ? 'При угрозе жизни звоните 112. Принадлежность номера WhatsApp ДЧС не подтверждена. Новые данные на устройстве не сохраняются; ранее сохранённые можно удалить в настройках браузера.' :
-             'In an emergency call 112. The WhatsApp number is not verified as belonging to the emergency department. New data is not saved on this device; older data can be removed in browser settings.'}
+            {lang==='kk' ? 'Төтенше жағдайда 112 нөміріне қоңырау шалыңыз. WhatsApp нөмірі ТЖД-ға тиесілі. Деректер құрылғыда сақталмайды; бұрын сақталған деректерді браузер баптауларында өшіруге болады.' :
+             lang==='ru' ? 'При угрозе жизни звоните 112. Номер WhatsApp принадлежит ДЧС. Новые данные на устройстве не сохраняются; ранее сохранённые можно удалить в настройках браузера.' :
+             'In an emergency call 112. The WhatsApp number belongs to the emergency department. New data is not saved on this device; older data can be removed in browser settings.'}
           </p>
           <div className="flex flex-wrap justify-center gap-4 text-xs">
             <a href="tel:112" className="text-red-300 underline font-bold">112</a>
