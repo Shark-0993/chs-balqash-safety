@@ -60,7 +60,7 @@ function OffSeason({ season }: { season: Exclude<Season, 'summer'> }) {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 backdrop-blur">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
         <a href="#top" className="flex items-center gap-3"><span className="bg-sky-500/15 rounded-xl p-2.5"><ShieldCheck className="text-sky-400 w-6 h-6" /></span><span><span className="block text-sky-400 text-[10px] font-bold tracking-[.2em]">LAKE BALKHASH</span><span className="font-bold text-sm sm:text-lg">{text('brand')}</span></span></a>
-        <div className="flex items-center gap-2"><label className="sr-only" htmlFor="language">Language</label><select id="language" value={lang} onChange={e => setLang(e.target.value as Lang)} className="bg-slate-900 border border-white/15 rounded-xl px-2 py-2 text-sm"><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="en">English</option></select><a href="tel:112" className="bg-red-600 rounded-xl px-4 py-2 font-bold flex items-center gap-2"><Phone className="w-4 h-4" />112</a></div>
+        <div className="flex items-center gap-2"><label className="sr-only" htmlFor="language">Language</label><select id="language" value={lang} onChange={e => setLang(e.target.value as Lang)} className="bg-slate-900 border border-white/15 rounded-xl px-2 py-2 text-sm"><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="en">English</option></select><a href="tel:112" className="bg-red-700 hover:bg-red-800 text-white rounded-xl px-4 py-2 font-bold flex items-center gap-2"><Phone className="w-4 h-4" />112</a></div>
       </div>
     </header>
     <main id="top" className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
@@ -68,7 +68,7 @@ function OffSeason({ season }: { season: Exclude<Season, 'summer'> }) {
         <div aria-hidden="true" className="absolute right-0 top-0 opacity-10 text-sky-200 translate-x-1/4 -translate-y-1/4">{winter ? <Snowflake size={300}/> : <Anchor size={300}/>}</div>
         <div className="relative max-w-2xl"><span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 border border-sky-400/30 rounded-full px-3 py-1.5">{winter ? <Snowflake size={14}/> : <Anchor size={14}/>} {text(winter ? 'winter' : 'fishing')}</span>
           <h1 className="text-4xl sm:text-6xl font-black tracking-tight mt-5 leading-tight">{text(winter ? 'winterTitle' : 'fishingTitle')}</h1><p className="text-slate-300 text-base sm:text-lg mt-5 leading-relaxed">{text(winter ? 'winterDesc' : 'fishingDesc')}</p>
-          <a href="tel:112" className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 rounded-xl px-5 py-3 font-bold mt-7"><Phone size={18}/>{text('emergency')}</a>
+          <a href="tel:112" className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white rounded-xl px-5 py-3 font-bold mt-7"><Phone size={18}/>{text('emergency')}</a>
         </div>
       </section>
       <div className="grid lg:grid-cols-3 gap-5 mt-6"><div className="lg:col-span-2 space-y-5">

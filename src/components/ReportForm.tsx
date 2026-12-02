@@ -225,10 +225,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              <label htmlFor="report-name" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 {t.reportName}
               </label>
               <input
+                id="report-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -238,10 +239,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              <label htmlFor="report-region" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 {lang === 'kk' ? 'Аймақ' : lang === 'ru' ? 'Регион' : 'Region'}
               </label>
               <select
+                id="report-region"
                 value={region}
                 onChange={(e) => setRegion(e.target.value as RegionKey)}
                 className="w-full px-3 py-2.5 bg-slate-950 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-orange-500 transition-colors"
@@ -256,10 +258,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
 
           {/* Location / coordinates picker */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            <label htmlFor="report-location" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
               {offSeason ? (lang === 'kk' ? 'Оқиға орны' : lang === 'ru' ? 'Место происшествия' : 'Incident location') : t.reportLoc} *
             </label>
             <input
+              id="report-location"
               type="text"
               required
               value={location}
@@ -299,8 +302,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
 
               <div className="grid grid-cols-2 gap-2 text-[11px]">
                 <div className="bg-slate-950 border border-white/10 rounded-lg px-3 py-2">
-                  <div className="text-[9px] uppercase tracking-widest text-slate-500">Lat</div>
+                  <label htmlFor="report-lat" className="block text-xs uppercase tracking-widest text-slate-400">Lat</label>
                   <input
+                    id="report-lat"
                     type="number" step="any"
                     value={lat ?? ''}
                     onChange={e => {
@@ -312,8 +316,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
                   />
                 </div>
                 <div className="bg-slate-950 border border-white/10 rounded-lg px-3 py-2">
-                  <div className="text-[9px] uppercase tracking-widest text-slate-500">Lng</div>
+                  <label htmlFor="report-lng" className="block text-xs uppercase tracking-widest text-slate-400">Lng</label>
                   <input
+                    id="report-lng"
                     type="number" step="any"
                     value={lng ?? ''}
                     onChange={e => {
@@ -326,7 +331,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
                 </div>
               </div>
 
-              <p className="text-[10px] text-slate-500">
+              <p className="text-xs text-slate-400">
                 {lat !== null && lng !== null 
                   ? <>✓ {lat.toFixed(5)}, {lng.toFixed(5)} — <a className="text-sky-400 hover:text-sky-300 underline" href={`https://maps.google.com/?q=${lat},${lng}`} target="_blank" rel="noopener noreferrer">{lang==='kk'?'Картада ашу':lang==='ru'?'Открыть в Google Maps':'Open in Google Maps'}</a></>
                   : (lang==='kk' ? 'Маркер қою үшін картаны басыңыз немесе "Менің орным" түймесін пайдаланыңыз.' : lang==='ru' ? 'Нажмите по карте, чтобы поставить маркер, либо используйте «Где я».' : 'Click on the map to drop a pin, or use “My location”.')
@@ -337,10 +342,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
 
           {/* Hazard Details */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            <label htmlFor="report-message" className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
               {offSeason ? (lang === 'kk' ? 'Қауіп сипаттамасы' : lang === 'ru' ? 'Описание опасности' : 'Describe the hazard') : t.reportMsg} *
             </label>
             <textarea
+              id="report-message"
               required
               rows={3}
               value={message}
@@ -352,12 +358,12 @@ export const ReportForm: React.FC<ReportFormProps> = ({ lang, onReportSubmitted,
 
           <button
             type="submit"
-            className="w-full py-3 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white rounded-xl font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(239,68,68,0.2)] hover:shadow-[0_0_20px_rgba(239,68,68,0.3)] transition-all cursor-pointer"
+            className="w-full py-3 bg-red-700 hover:bg-red-800 text-white rounded-xl font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(239,68,68,0.2)] hover:shadow-[0_0_20px_rgba(239,68,68,0.3)] transition-all cursor-pointer"
           >
             <Send className="w-4 h-4" />
             <span>{t.reportSubmit} — WhatsApp</span>
           </button>
-          <p className="text-[10px] text-slate-500 text-center">
+          <p className="text-xs text-slate-400 text-center">
             {lang==='kk' ? 'Жіберу батырмасын басқанда WhatsApp чаты +7 705 326 8698 нөмірімен ашылады, хабарлама алдын ала толтырылады.' :
              lang==='ru' ? 'При отправке откроется чат WhatsApp по номеру +7 705 326 8698 с предзаполненным сообщением.' :
              'On submit, a WhatsApp chat with +7 705 326 8698 opens with a pre-filled message.'}
