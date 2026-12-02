@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Anchor, CloudSun, ExternalLink, Phone, ShieldCheck, Snowflake, Thermometer, Wind } from 'lucide-react';
+import { Anchor, CloudSun, Phone, ShieldCheck, Snowflake, Thermometer, Wind } from 'lucide-react';
 import App from './App';
 import { ReportForm } from './components/ReportForm';
+import { RoadConditions } from './components/RoadConditions';
 import { fetchWeather, WEATHER_PROFILES, type WeatherSnapshot } from './services/weather';
 import { getSeason, type Season } from './utils/season';
 
@@ -16,8 +17,6 @@ const copy: Record<string, Text> = {
   winterDesc: { ru: 'Лёд меняется от участка к участку. Не выходите на него, если его состояние не проверено местными службами.', kk: 'Мұздың күйі әр жерде әртүрлі. Жергілікті қызметтер тексермеген мұзға шықпаңыз.', en: 'Ice conditions vary across the lake. Do not go onto ice unless local authorities have checked its condition.' },
   fishingDesc: { ru: 'Холодная вода, ветер и тонкий лёд опасны даже в ясную погоду. Проверяйте прогноз и предупреждения местных служб.', kk: 'Суық су, жел және жұқа мұз ашық күннің өзінде қауіпті. Ауа райы мен жергілікті қызметтердің ескертулерін тексеріңіз.', en: 'Cold water, wind and thin ice are dangerous even on clear days. Check the forecast and local warnings.' },
   emergency: { ru: 'При угрозе жизни звоните 112', kk: 'Өмірге қауіп төнсе, 112-ге қоңырау шалыңыз', en: 'In an emergency call 112' },
-  jolrisk: { ru: 'Обстановка на трассах — JolRisk', kk: 'Жолдардағы жағдай — JolRisk', en: 'Road conditions — JolRisk' },
-  jolriskLink: { ru: 'Открыть JolRisk отдельно', kk: 'JolRisk сайтын бөлек ашу', en: 'Open JolRisk separately' },
   weather: { ru: 'Погода в Балхаше', kk: 'Балқаштағы ауа райы', en: 'Weather in Balkhash' },
   air: { ru: 'Температура воздуха', kk: 'Ауа температурасы', en: 'Air temperature' },
   wind: { ru: 'Ветер', kk: 'Жел', en: 'Wind' },
@@ -60,13 +59,7 @@ function OffSeason({ season }: { season: Exclude<Season, 'summer'> }) {
         </div>
       </section>
       <div className="grid lg:grid-cols-3 gap-5 mt-6"><div className="lg:col-span-2 space-y-5">
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="text-xl font-bold">{text('jolrisk')}</h2>
-            <a href="https://jolrisk.kz/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-bold text-sky-300 underline underline-offset-4">{text('jolriskLink')} <ExternalLink size={16}/></a>
-          </div>
-          <iframe src="https://jolrisk.kz/" title={text('jolrisk')} loading="lazy" className="w-full h-[700px] rounded-xl bg-white border border-white/10" />
-        </section>
+        <RoadConditions lang={lang} />
       </div><aside className="space-y-5"><section className="rounded-2xl border border-white/10 bg-slate-900/70 p-6"><h2 className="font-bold flex gap-2 items-center"><CloudSun className="text-sky-400"/>{text('weather')}</h2><div className="grid grid-cols-2 gap-3 mt-5"><div className="bg-slate-950/70 rounded-xl p-3"><Thermometer className="text-orange-400 w-5 h-5"/><div className="text-xs text-slate-400 mt-2">{text('air')}</div><div className="font-bold mt-1">{weather?.temperatureAir != null ? `${weather.temperatureAir} °C` : text('noData')}</div></div><div className="bg-slate-950/70 rounded-xl p-3"><Wind className="text-sky-400 w-5 h-5"/><div className="text-xs text-slate-400 mt-2">{text('wind')}</div><div className="font-bold mt-1">{weather?.windSpeed != null ? `${weather.windSpeed} m/s` : text('noData')}</div></div></div><p className="text-xs text-slate-400 mt-4">{text('weatherNote')}{updated ? ` · ${text('updated')}: ${new Intl.DateTimeFormat(lang, { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit' }).format(updated)}` : ''}</p></section></aside></div>
       <section className="mt-6"><ReportForm lang={lang} offSeason onReportSubmitted={() => {}} /></section>
     </main>
