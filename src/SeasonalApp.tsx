@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Anchor, CloudSun, Phone, ShieldCheck, Snowflake, Thermometer, Wind } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ArrowDownRight, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Flame, LifeBuoy, MapPin, Menu, Phone, Shield, Snowflake, Wind, X } from 'lucide-react';
 import App from './App';
 import { ReportForm } from './components/ReportForm';
 import { RoadConditions } from './components/RoadConditions';
@@ -8,71 +8,128 @@ import { getSeason, type Season } from './utils/season';
 
 type Lang = 'ru' | 'kk' | 'en';
 type Text = Record<Lang, string>;
-const copy: Record<string, Text> = {
-  brand: { ru: 'Безопасность на Балхаше', kk: 'Балқаштағы қауіпсіздік', en: 'Lake Balkhash Safety' },
-  winter: { ru: 'Зимний период', kk: 'Қысқы кезең', en: 'Winter season' },
-  fishing: { ru: 'Безопасность рыбаков', kk: 'Балықшылар қауіпсіздігі', en: 'Fishing safety' },
-  winterTitle: { ru: 'Безопасность на льду', kk: 'Мұздағы қауіпсіздік', en: 'Ice safety' },
-  fishingTitle: { ru: 'Безопасность рыбаков на озере', kk: 'Көлдегі балықшылар қауіпсіздігі', en: 'Fishing safely on the lake' },
-  winterDesc: { ru: 'Лёд меняется от участка к участку. Не выходите на него, если его состояние не проверено местными службами.', kk: 'Мұздың күйі әр жерде әртүрлі. Жергілікті қызметтер тексермеген мұзға шықпаңыз.', en: 'Ice conditions vary across the lake. Do not go onto ice unless local authorities have checked its condition.' },
-  fishingDesc: { ru: 'Холодная вода, ветер и тонкий лёд опасны даже в ясную погоду. Проверяйте прогноз и предупреждения местных служб.', kk: 'Суық су, жел және жұқа мұз ашық күннің өзінде қауіпті. Ауа райы мен жергілікті қызметтердің ескертулерін тексеріңіз.', en: 'Cold water, wind and thin ice are dangerous even on clear days. Check the forecast and local warnings.' },
-  emergency: { ru: 'При угрозе жизни звоните 112', kk: 'Өмірге қауіп төнсе, 112-ге қоңырау шалыңыз', en: 'In an emergency call 112' },
-  weather: { ru: 'Погода в Балхаше', kk: 'Балқаштағы ауа райы', en: 'Weather in Balkhash' },
-  air: { ru: 'Температура воздуха', kk: 'Ауа температурасы', en: 'Air temperature' },
-  wind: { ru: 'Ветер', kk: 'Жел', en: 'Wind' },
-  noData: { ru: 'Нет данных', kk: 'Деректер жоқ', en: 'No data' },
-  updated: { ru: 'Получено', kk: 'Алынды', en: 'Retrieved' },
-  weatherNote: { ru: 'Open-Meteo · Не является оценкой безопасности льда', kk: 'Open-Meteo · Мұз қауіпсіздігінің бағасы емес', en: 'Open-Meteo · Not an assessment of ice safety' },
+type Page = 'home' | 'ice' | 'roads' | 'fire' | 'law' | 'help';
+const loc = (ru: string, kk: string, en: string): Text => ({ ru, kk, en });
+const labels: Record<Page, Text> = {
+  home: loc('Главная', 'Басты бет', 'Home'), ice: loc('Безопасность на льду', 'Мұздағы қауіпсіздік', 'Ice safety'),
+  roads: loc('Безопасность на дорогах', 'Жол қауіпсіздігі', 'Road safety'), fire: loc('Пожарная безопасность', 'Өрт қауіпсіздігі', 'Fire safety'),
+  law: loc('Закон и ответственность', 'Заң және жауапкершілік', 'Law and responsibility'), help: loc('Помощь и контакты', 'Көмек және байланыс', 'Help and contacts'),
 };
+const c = {
+  brand: loc('Безопасность на Балхаше', 'Балқаштағы қауіпсіздік', 'Lake Balkhash Safety'),
+  winter: loc('Зимний период', 'Қысқы кезең', 'Winter season'), fishing: loc('Безопасность рыбаков', 'Балықшылар қауіпсіздігі', 'Fishing safety'),
+  title: loc('Безопасность начинается с вас', 'Қауіпсіздік өзіңізден басталады', 'Safety starts with you'),
+  subtitleWinter: loc('Зимняя рыбалка, дорога и дом: практические рекомендации, которые помогут подготовиться к непогоде и действовать в чрезвычайной ситуации.', 'Қысқы балық аулау, жол және үй: қолайсыз ауа райына дайындалуға және төтенше жағдайда әрекет етуге көмектесетін кеңестер.', 'Winter fishing, travel and home: practical guidance to prepare for severe weather and emergencies.'),
+  subtitleFishing: loc('Рыбалка на озере, дорога и дом: подготовьтесь к непогоде и узнайте, как действовать в чрезвычайной ситуации.', 'Көлде балық аулау, жол және үй: қолайсыз ауа райына дайындалып, төтенше жағдайда қалай әрекет ету керектігін біліңіз.', 'Fishing, travel and home: prepare for severe weather and learn how to respond in an emergency.'),
+  emergency: loc('В экстренной ситуации', 'Төтенше жағдайда', 'In an emergency'), call: loc('Позвонить 112', '112-ге қоңырау шалу', 'Call 112'),
+  sections: loc('Разделы безопасности', 'Қауіпсіздік бөлімдері', 'Safety topics'), sectionLead: loc('Выберите тему, чтобы узнать больше', 'Толығырақ білу үшін тақырыпты таңдаңыз', 'Choose a topic to learn more'),
+  more: loc('Перейти в раздел', 'Бөлімге өту', 'Explore'), homeLink: loc('Главная', 'Басты бет', 'Home'),
+  iceDesc: loc('Рыбалка, дети и действия при провале под лёд.', 'Балық аулау, балалар және мұз ойылғандағы әрекет.', 'Fishing, children and responding to an ice accident.'),
+  fishingDesc: loc('Холодная вода, рыбалка и безопасность у берега.', 'Суық су, балық аулау және жағалаудағы қауіпсіздік.', 'Cold water, fishing and shoreline safety.'),
+  roadDesc: loc('Подготовка к зимней поездке и обстановка на трассах.', 'Қысқы жолға дайындық және жолдардағы жағдай.', 'Prepare for winter travel and check road conditions.'),
+  fireDesc: loc('Печное отопление, электроприборы и безопасный дом.', 'Пешпен жылыту, электр құрылғылары және үй қауіпсіздігі.', 'Heating, electrical appliances and home safety.'),
+  lawDesc: loc('Справочная информация о нормах КоАП РК.', 'ҚР ӘҚБтК нормалары туралы анықтамалық ақпарат.', 'Reference information on Kazakhstan’s administrative code.'),
+  helpDesc: loc('Экстренные номера и сообщение об опасности.', 'Шұғыл нөмірлер және қауіп туралы хабарлау.', 'Emergency numbers and hazard reporting.'),
+  weather: loc('Погода в Балхаше', 'Балқаштағы ауа райы', 'Balkhash weather'), air: loc('Воздух', 'Ауа', 'Air'), wind: loc('Ветер', 'Жел', 'Wind'), noData: loc('Нет данных', 'Деректер жоқ', 'No data'),
+  weatherNote: loc('Open-Meteo · не показывает прочность льда', 'Open-Meteo · мұз беріктігін көрсетпейді', 'Open-Meteo · does not indicate ice strength'),
+  learn: loc('Что нужно знать', 'Білу маңызды', 'What to know'), legal: loc('Правовая информация', 'Құқықтық ақпарат', 'Legal information'),
+  legalNote: loc('Информация справочная, не является юридической консультацией. Применение нормы зависит от обстоятельств и актуальной редакции закона.', 'Ақпарат анықтамалық сипатта және заң консультациясы емес. Норманы қолдану жағдайларға және заңның қолданыстағы редакциясына байланысты.', 'For information only, not legal advice. Application depends on the circumstances and current law.'),
+  lawSource: loc('Действующая редакция КоАП РК', 'ҚР ӘҚБтК қолданыстағы редакциясы', 'Current administrative code'),
+  official: loc('Официальный источник', 'Ресми дереккөз', 'Official source'), previous: loc('Предыдущая статья', 'Алдыңғы бап', 'Previous article'), next: loc('Следующая статья', 'Келесі бап', 'Next article'),
+  footer: loc('Информация для жителей и гостей региона', 'Аймақ тұрғындары мен қонақтарына арналған ақпарат', 'Information for residents and visitors'),
+  alert: loc('Обратите внимание', 'Назар аударыңыз', 'Important'),
+};
+const code = 'https://adilet.zan.kz/rus/docs/K1400000235';
+type Legal = { article: string; title: Text; body: Text; source: string };
+const legal: Record<'ice' | 'roads' | 'fire', Legal[]> = {
+  ice: [
+    { article: '412', title: loc('Безопасность на водоёмах', 'Су айдындарындағы қауіпсіздік', 'Water safety'), body: loc('Статья касается нарушения или невыполнения правил безопасности на водоёмах. Применимость зависит от состава нарушения и лица, ответственного за соблюдение правил.', 'Бап су айдындарындағы қауіпсіздік қағидаларын бұзу немесе орындамауға қатысты. Қолданылуы құқық бұзушылық құрамы мен жауапты тұлғаға байланысты.', 'This article concerns breaches of water safety rules. Application depends on the offence and the person responsible.'), source: 'https://www.gov.kz/org/emer/press/news/details/484413?lang=ru' },
+    { article: '127', title: loc('Обязанности законных представителей', 'Заңды өкілдердің міндеттері', 'Duties of legal guardians'), body: loc('Неисполнение обязанностей по воспитанию, защите прав и обеспечению безопасности несовершеннолетнего может повлечь ответственность. Нахождение ребёнка на льду само по себе не означает автоматического штрафа: обстоятельства устанавливаются отдельно.', 'Кәмелетке толмаған баланың қауіпсіздігін қамтамасыз ету және құқықтарын қорғау міндеттерін орындамау жауапкершілікке әкелуі мүмкін. Баланың мұзда болуы автоматты айыппұлды білдірмейді: мән-жайлар жеке анықталады.', 'Failure to fulfil duties to protect and ensure a child’s safety may result in liability. A child being on ice does not automatically mean a fine; circumstances must be assessed.'), source: 'https://www.gov.kz/org/antiterrosticheskiy-centr/press/news/details/1315899?lang=ru' },
+  ],
+  roads: [
+    { article: '592', title: loc('Превышение скорости', 'Жылдамдықты асыру', 'Speeding'), body: loc('Статья регулирует ответственность за превышение установленной скорости движения. Состав и размер взыскания зависят от обстоятельств.', 'Бап белгіленген жылдамдықты асыру үшін жауапкершілікті реттейді. Жаза жағдайларға байланысты.', 'This article addresses exceeding the speed limit. The penalty depends on the circumstances.'), source: 'https://www.gov.kz/article/694?lang=ru' },
+    { article: '593', title: loc('Ремни и перевозка пассажиров', 'Белдіктер және жолаушыларды тасымалдау', 'Seat belts and passengers'), body: loc('Статья касается правил перевозки пассажиров и грузов, а также пользования ремнями безопасности или мотошлемами.', 'Бап жолаушылар мен жүктерді тасымалдау, қауіпсіздік белдіктері мен мотодулығаны пайдалану қағидаларына қатысты.', 'This article concerns passenger and cargo transport and the use of seat belts or motorcycle helmets.'), source: 'https://www.gov.kz/article/694?lang=ru' },
+  ],
+  fire: [
+    { article: '410', title: loc('Требования пожарной безопасности', 'Өрт қауіпсіздігі талаптары', 'Fire safety requirements'), body: loc('Статья предусматривает ответственность за нарушение требований пожарной безопасности; применяемая часть зависит от обстоятельств.', 'Бап өрт қауіпсіздігі талаптарын бұзғаны үшін жауапкершілікті көздейді; қолданылатын бөлігі мән-жайларға байланысты.', 'This article addresses violations of fire safety requirements; the relevant part depends on the circumstances.'), source: 'https://www.gov.kz/org/emer-alm/documents/details/47344?lang=ru' },
+  ],
+};
+type Tip = { title: Text; body: Text };
+const iceTips: Tip[] = [
+  { title: loc('Проверяйте обстановку', 'Жағдайды тексеріңіз', 'Check conditions'), body: loc('Уточните местные предупреждения и ограничения. Не выходите на тонкий, рыхлый или тающий лёд, особенно у течения, устьев и трещин.', 'Жергілікті ескертулер мен шектеулерді тексеріңіз. Жұқа, борпылдақ немесе еріп жатқан мұзға, әсіресе ағыс, саға мен жарық маңында шықпаңыз.', 'Check local warnings and restrictions. Stay off thin, brittle or melting ice, especially near currents, river mouths and cracks.') },
+  { title: loc('Готовьтесь к выходу', 'Шығуға дайындалыңыз', 'Prepare before going'), body: loc('Не выходите в одиночку или ночью. Сообщите близким маршрут и время возвращения; возьмите заряженный телефон, верёвку и средства самоспасения.', 'Жалғыз немесе түнде шықпаңыз. Жақындарыңызға бағытыңыз бен қайту уақытын айтыңыз; телефон, арқан және құтқару құралдарын алыңыз.', 'Do not go alone or at night. Tell someone your route and return time; carry a charged phone, rope and self-rescue equipment.') },
+  { title: loc('Рыбалка на льду', 'Мұздағы балық аулау', 'Ice fishing'), body: loc('Не собирайтесь большой группой в одном месте, не бурите много лунок рядом и не выезжайте на лёд на автомобиле вне оборудованных переправ.', 'Бір жерге көп адам жиналмаңыз, қатар көп ойық бұрғыламаңыз және жабдықталған өткелдерден тыс мұзға көлікпен шықпаңыз.', 'Do not gather in one place, drill many holes close together or drive onto ice outside designated crossings.') },
+  { title: loc('Дети под присмотром', 'Балалар бақылауда болсын', 'Supervise children'), body: loc('Не допускайте детей к водоёму без присмотра. Объясните, что снег, трещины и открытая вода могут скрывать опасный лёд.', 'Балаларды су айдынына қараусыз жібермеңіз. Қар, жарықтар мен ашық су қауіпті мұзды жасыруы мүмкін екенін түсіндіріңіз.', 'Do not allow children near the lake unsupervised. Explain that snow, cracks and open water can conceal dangerous ice.') },
+];
+const fishingTips: Tip[] = [
+  { title: loc('Проверьте прогноз', 'Ауа райын тексеріңіз', 'Check the forecast'), body: loc('Холодная вода и сильный ветер опасны даже в ясную погоду. При ухудшении условий вернитесь на берег.', 'Суық су мен қатты жел ашық күнде де қауіпті. Ауа райы нашарласа, жағаға оралыңыз.', 'Cold water and strong winds are dangerous even on clear days. Return to shore if conditions worsen.') },
+  { title: loc('Жилет и связь', 'Жилет және байланыс', 'Life jacket and communication'), body: loc('На лодке надевайте спасательный жилет, не перегружайте судно и возьмите заряженный телефон. Сообщите близким маршрут.', 'Қайықта құтқару жилетін киіңіз, оны шамадан тыс жүктемеңіз және зарядталған телефон алыңыз. Бағытыңызды жақындарыңызға айтыңыз.', 'Wear a life jacket in a boat, avoid overloading it, carry a charged phone and tell someone your route.') },
+  { title: loc('Держитесь подальше от льда', 'Мұздан аулақ болыңыз', 'Stay away from ice'), body: loc('Не подходите к кромке, промоинам и тающему льду. Не оставляйте детей у воды без присмотра.', 'Мұз жиегіне, ойықтарға және еріп жатқан мұзға жақындамаңыз. Балаларды су жанында қараусыз қалдырмаңыз.', 'Stay away from ice edges, holes and melting ice. Never leave children unsupervised near water.') },
+];
+const roadTips: Tip[] = [
+  { title: loc('До выезда', 'Жолға шығар алдында', 'Before departure'), body: loc('Проверьте прогноз и ограничения КазАвтоЖола. Отложите поездку при метели и не выезжайте на закрытую дорогу.', 'Ауа райы мен ҚазАвтоЖол шектеулерін тексеріңіз. Боранда сапарды кейінге қалдырыңыз және жабық жолға шықпаңыз.', 'Check the forecast and QazAvtoJol restrictions. Postpone travel in a blizzard and never enter a closed road.') },
+  { title: loc('Подготовьте автомобиль', 'Көлікті дайындаңыз', 'Prepare your vehicle'), body: loc('Проверьте зимние шины, аккумулятор и запас топлива. Возьмите тёплые вещи, воду, фонарь, лопату и заряженный телефон.', 'Қысқы шиналарды, аккумулятор мен отынды тексеріңіз. Жылы киім, су, шам, күрек және зарядталған телефон алыңыз.', 'Check winter tyres, battery and fuel. Bring warm clothes, water, a torch, shovel and charged phone.') },
+  { title: loc('На скользкой дороге', 'Тайғақ жолда', 'On slippery roads'), body: loc('Снижайте скорость, увеличивайте дистанцию, избегайте резких манёвров. Пристёгивайтесь и используйте подходящие детские удерживающие устройства.', 'Жылдамдықты азайтып, арақашықтықты арттырыңыз, күрт маневр жасамаңыз. Белдікті тағып, балаларға арналған ұстағыш құрылғыларды пайдаланыңыз.', 'Reduce speed, increase following distance and avoid abrupt manoeuvres. Wear seat belts and use appropriate child restraints.') },
+  { title: loc('Если нужна помощь', 'Көмек қажет болса', 'If you need help'), body: loc('Сообщите 112 местоположение и число людей. Находясь в машине, не допускайте заноса выхлопной трубы снегом; следуйте указаниям диспетчера.', '112-ге орналасқан жеріңізді және адам санын хабарлаңыз. Көлікте отырсаңыз, шығару құбырын қар басуына жол бермеңіз; диспетчердің нұсқауларын орындаңыз.', 'Tell 112 your location and number of people. If sheltering in a vehicle, keep the exhaust clear of snow and follow dispatcher instructions.') },
+];
+const fireTips: Tip[] = [
+  { title: loc('Печи и дымоходы', 'Пештер мен мұржалар', 'Stoves and chimneys'), body: loc('Обслуживайте печь и дымоход, не применяйте горючие жидкости для розжига и не оставляйте топящуюся печь без присмотра.', 'Пеш пен мұржаны тексеріңіз, тұтандыру үшін жанғыш сұйықтық қолданбаңыз және жанып тұрған пешті қараусыз қалдырмаңыз.', 'Maintain stoves and chimneys, never use flammable liquids to start a fire and do not leave a burning stove unattended.') },
+  { title: loc('Электроприборы', 'Электр құрылғылары', 'Electrical appliances'), body: loc('Не используйте повреждённые провода и не перегружайте розетки. Выключайте обогреватели, уходя из дома.', 'Зақымдалған сымдарды пайдаланбаңыз және розеткаларды шамадан тыс жүктемеңіз. Үйден шығарда жылытқыштарды өшіріңіз.', 'Do not use damaged wiring or overload sockets. Turn off heaters before leaving home.') },
+  { title: loc('Угарный газ', 'Көміртек тотығы', 'Carbon monoxide'), body: loc('Обеспечьте вентиляцию, не закрывайте дымоход преждевременно и установите исправный датчик угарного газа. При подозрении выйдите на свежий воздух и звоните 112.', 'Желдетуді қамтамасыз етіңіз, мұржаны мерзімінен бұрын жаппаңыз және көміртек тотығы датчигін орнатыңыз. Күдік туындаса, таза ауаға шығып, 112-ге қоңырау шалыңыз.', 'Ensure ventilation, do not close a flue too early and install a working carbon monoxide alarm. If suspected, get outside and call 112.') },
+  { title: loc('При пожаре', 'Өрт кезінде', 'If there is a fire'), body: loc('Выведите людей, закройте за собой дверь, вызовите 101 или 112. Не пользуйтесь лифтом и не возвращайтесь в опасное помещение.', 'Адамдарды шығарып, есікті жабыңыз және 101 немесе 112 нөміріне қоңырау шалыңыз. Лифт қолданбаңыз, қауіпті орынға қайта кірмеңіз.', 'Get people out, close the door behind you and call 101 or 112. Do not use lifts or re-enter an unsafe building.') },
+];
 
+function LegalSlider({ items, lang }: { items: Legal[]; lang: Lang }) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => setIndex(0), [items]);
+  const item = items[index] ?? items[0];
+  return <section className="rounded-3xl border border-white/10 bg-slate-900/70 p-6 sm:p-8" aria-label={c.legal[lang]}>
+    <div className="flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-[.2em] text-sky-300 font-bold">LEGAL / ҚР</p><h2 className="text-2xl font-bold mt-2">{c.legal[lang]}</h2></div><div className="flex gap-2"><button type="button" aria-label={c.previous[lang]} disabled={items.length < 2} onClick={() => setIndex((index + items.length - 1) % items.length)} className="p-2.5 rounded-full border border-white/15 hover:bg-white/10 disabled:opacity-40"><ChevronLeft size={18}/></button><button type="button" aria-label={c.next[lang]} disabled={items.length < 2} onClick={() => setIndex((index + 1) % items.length)} className="p-2.5 rounded-full border border-white/15 hover:bg-white/10 disabled:opacity-40"><ChevronRight size={18}/></button></div></div>
+    <div className="mt-6 border border-sky-400/15 bg-slate-950/50 rounded-2xl p-5 sm:p-6" aria-live="polite"><div className="flex items-center justify-between gap-3"><span className="text-sm text-sky-300 font-bold">{lang === 'kk' ? 'ҚР ӘҚБтК' : lang === 'ru' ? 'КоАП РК' : 'Administrative Code'} · {item.article}</span><span className="text-xs text-slate-400">{index + 1} / {items.length}</span></div><h3 className="text-xl font-bold mt-3">{item.title[lang]}</h3><p className="text-slate-300 mt-3 leading-relaxed">{item.body[lang]}</p><a href={item.source} target="_blank" rel="noopener noreferrer" className="inline-flex text-sky-300 font-semibold gap-1 items-center mt-4 underline underline-offset-4 text-sm">{c.official[lang]} <ExternalLink size={14}/></a></div>
+    <p className="text-xs text-slate-400 mt-4 leading-relaxed">{c.legalNote[lang]} <a href={code} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">{c.lawSource[lang]}</a></p>
+  </section>;
+}
+function TipGrid({ items, lang }: { items: Tip[]; lang: Lang }) {
+  return <section><div className="flex items-end justify-between gap-4 mb-5"><div><p className="text-xs uppercase tracking-[.2em] text-sky-300 font-bold">GUIDE / 01</p><h2 className="text-2xl font-bold mt-2">{c.learn[lang]}</h2></div></div><div className="grid md:grid-cols-2 gap-4">{items.map((tip, i) => <article key={i} className="bg-slate-900/65 border border-white/10 rounded-2xl p-6"><div className="text-sky-300 font-bold text-sm">0{i + 1} /</div><h3 className="font-bold text-lg mt-4">{tip.title[lang]}</h3><p className="text-slate-300 text-sm leading-relaxed mt-2">{tip.body[lang]}</p></article>)}</div></section>;
+}
+function RouteHeading({ page, lang, description, title }: { page: Page; lang: Lang; description: Text; title?: Text }) {
+  return <div className="py-9 sm:py-12"><a href="#/" className="inline-flex items-center gap-2 text-slate-400 text-sm hover:text-white"><ArrowLeft size={16}/>{c.homeLink[lang]}</a><p className="text-sky-300 text-xs font-bold tracking-[.2em] uppercase mt-8">BALKHASH SAFETY / {page.toUpperCase()}</p><h1 className="text-3xl sm:text-5xl font-black tracking-tight mt-3">{(title ?? labels[page])[lang]}</h1><p className="text-slate-300 max-w-2xl mt-4 text-base sm:text-lg leading-relaxed">{description[lang]}</p></div>;
+}
+const pages: Page[] = ['home', 'ice', 'roads', 'fire', 'law', 'help'];
+function getPage(): Page { const value = window.location.hash.replace(/^#\/?/, '').split(/[?#]/)[0]; return pages.includes(value as Page) ? value as Page : 'home'; }
 function OffSeason({ season }: { season: Exclude<Season, 'summer'> }) {
-  const [lang, setLang] = useState<Lang>(() => {
-    try { const value = localStorage.getItem('balkhash_pref_lang'); return value === 'kk' || value === 'en' ? value : 'ru'; } catch { return 'ru'; }
-  });
+  const [lang, setLang] = useState<Lang>(() => { try { const value = localStorage.getItem('balkhash_pref_lang'); return value === 'kk' || value === 'en' ? value : 'ru'; } catch { return 'ru'; } });
+  const [page, setPage] = useState<Page>(getPage);
+  const [menu, setMenu] = useState(false);
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
-  const [updated, setUpdated] = useState<Date | null>(null);
-  const text = (key: string) => copy[key][lang];
-  useEffect(() => { document.documentElement.lang = lang; document.title = text('brand'); try { localStorage.setItem('balkhash_pref_lang', lang); } catch { /* optional preference */ } }, [lang]);
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try { const data = await fetchWeather(WEATHER_PROFILES.balkhash.lat, WEATHER_PROFILES.balkhash.lng); if (active) { setWeather(data); setUpdated(new Date()); } }
-      catch { if (active) { setWeather(null); setUpdated(null); } }
-    };
-    load(); const timer = setInterval(load, 600000);
-    return () => { active = false; clearInterval(timer); };
-  }, []);
+  useEffect(() => { const update = () => { setPage(getPage()); setMenu(false); window.scrollTo(0, 0); }; window.addEventListener('hashchange', update); return () => window.removeEventListener('hashchange', update); }, []);
+  useEffect(() => { document.documentElement.lang = lang; document.title = `${labels[page][lang]} | ${c.brand[lang]}`; try { localStorage.setItem('balkhash_pref_lang', lang); } catch { /* optional preference */ } }, [lang, page]);
+  useEffect(() => { let active = true; const load = async () => { try { const result = await fetchWeather(WEATHER_PROFILES.balkhash.lat, WEATHER_PROFILES.balkhash.lng); if (active) setWeather(result); } catch { if (active) setWeather(null); } }; load(); const timer = setInterval(load, 600000); return () => { active = false; clearInterval(timer); }; }, []);
   const winter = season === 'winter';
-  return <div className="min-h-screen bg-slate-950 text-slate-100">
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 backdrop-blur">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3">
-        <a href="#top" className="flex items-center gap-3"><span className="bg-sky-500/15 rounded-xl p-2.5"><ShieldCheck className="text-sky-400 w-6 h-6" /></span><span><span className="block text-sky-400 text-[10px] font-bold tracking-[.2em]">LAKE BALKHASH</span><span className="font-bold text-sm sm:text-lg">{text('brand')}</span></span></a>
-        <div className="flex items-center gap-2"><label className="sr-only" htmlFor="language">Language</label><select id="language" value={lang} onChange={e => setLang(e.target.value as Lang)} className="bg-slate-900 border border-white/15 rounded-xl px-2 py-2 text-sm"><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="en">English</option></select><a href="tel:112" className="bg-red-700 hover:bg-red-800 text-white rounded-xl px-4 py-2 font-bold flex items-center gap-2"><Phone className="w-4 h-4" />112</a></div>
-      </div>
-    </header>
-    <main id="top" className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
-      <section className="relative overflow-hidden rounded-3xl mt-6 sm:mt-10 p-7 sm:p-12 border border-sky-400/20 bg-gradient-to-br from-sky-950 via-slate-900 to-slate-950">
-        <div aria-hidden="true" className="absolute right-0 top-0 opacity-10 text-sky-200 translate-x-1/4 -translate-y-1/4">{winter ? <Snowflake size={300}/> : <Anchor size={300}/>}</div>
-        <div className="relative max-w-2xl"><span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 border border-sky-400/30 rounded-full px-3 py-1.5">{winter ? <Snowflake size={14}/> : <Anchor size={14}/>} {text(winter ? 'winter' : 'fishing')}</span>
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight mt-5 leading-tight">{text(winter ? 'winterTitle' : 'fishingTitle')}</h1><p className="text-slate-300 text-base sm:text-lg mt-5 leading-relaxed">{text(winter ? 'winterDesc' : 'fishingDesc')}</p>
-          <a href="tel:112" className="inline-flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white rounded-xl px-5 py-3 font-bold mt-7"><Phone size={18}/>{text('emergency')}</a>
-        </div>
-      </section>
-      <div className="grid lg:grid-cols-3 gap-5 mt-6"><div className="lg:col-span-2 space-y-5">
-        <RoadConditions lang={lang} />
-      </div><aside className="space-y-5"><section className="rounded-2xl border border-white/10 bg-slate-900/70 p-6"><h2 className="font-bold flex gap-2 items-center"><CloudSun className="text-sky-400"/>{text('weather')}</h2><div className="grid grid-cols-2 gap-3 mt-5"><div className="bg-slate-950/70 rounded-xl p-3"><Thermometer className="text-orange-400 w-5 h-5"/><div className="text-xs text-slate-400 mt-2">{text('air')}</div><div className="font-bold mt-1">{weather?.temperatureAir != null ? `${weather.temperatureAir} °C` : text('noData')}</div></div><div className="bg-slate-950/70 rounded-xl p-3"><Wind className="text-sky-400 w-5 h-5"/><div className="text-xs text-slate-400 mt-2">{text('wind')}</div><div className="font-bold mt-1">{weather?.windSpeed != null ? `${weather.windSpeed} m/s` : text('noData')}</div></div></div><p className="text-xs text-slate-400 mt-4">{text('weatherNote')}{updated ? ` · ${text('updated')}: ${new Intl.DateTimeFormat(lang, { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit' }).format(updated)}` : ''}</p></section></aside></div>
-      <section className="mt-6"><ReportForm lang={lang} offSeason onReportSubmitted={() => {}} /></section>
+  const iceTitle = winter ? labels.ice : loc('Безопасность рыбаков', 'Балықшылар қауіпсіздігі', 'Fishing safety');
+  const cards: { page: Page; icon: ReactNode; subtitle: Text; number: string }[] = [
+    { page: 'ice', icon: <Snowflake/>, subtitle: winter ? c.iceDesc : c.fishingDesc, number: '01' }, { page: 'roads', icon: <MapPin/>, subtitle: c.roadDesc, number: '02' },
+    { page: 'fire', icon: <Flame/>, subtitle: c.fireDesc, number: '03' }, { page: 'law', icon: <Shield/>, subtitle: c.lawDesc, number: '04' },
+  ];
+  const names = (p: Page) => p === 'ice' ? iceTitle[lang] : labels[p][lang];
+  return <div className="min-h-screen bg-[#050c19] text-slate-100">
+    <header className="sticky top-0 z-[500] border-b border-white/10 bg-[#07111f]/95 backdrop-blur"><div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4"><a href="#/" className="flex items-center gap-3 shrink-0"><span className="bg-sky-400/10 border border-sky-400/20 rounded-xl p-2.5"><Shield className="text-sky-400 w-6 h-6"/></span><span><span className="block text-sky-400 text-[10px] font-bold tracking-[.22em]">BALKHASH SAFETY</span><span className="font-bold text-sm sm:text-base">{c.brand[lang]}</span></span></a><nav aria-label="Main navigation" className="hidden lg:flex items-center gap-5">{pages.slice(1, 5).map(p => <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined} className={`text-xs font-semibold hover:text-white transition-colors ${page === p ? 'text-sky-300' : 'text-slate-300'}`}>{names(p)}</a>)}</nav><div className="flex items-center gap-2"><label className="sr-only" htmlFor="language">Language</label><select id="language" value={lang} onChange={e => setLang(e.target.value as Lang)} className="bg-slate-900 border border-white/15 rounded-lg px-2 py-2 text-sm"><option value="ru">RU</option><option value="kk">ҚАЗ</option><option value="en">EN</option></select><a href="tel:112" className="bg-red-700 hover:bg-red-800 rounded-lg px-3 sm:px-4 py-2 text-sm font-bold flex items-center gap-2"><Phone size={16}/>112</a><button type="button" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu(!menu)} className="lg:hidden p-2 rounded-lg border border-white/15">{menu ? <X size={19}/> : <Menu size={19}/>}</button></div></div>{menu && <nav id="mobile-menu" aria-label="Mobile navigation" className="lg:hidden border-t border-white/10 px-4 py-3 grid">{pages.map(p => <a key={p} href={p === 'home' ? '#/' : `#/${p}`} aria-current={page === p ? 'page' : undefined} onClick={() => setMenu(false)} className={`py-3 px-2 text-sm font-semibold border-b border-white/5 ${page === p ? 'text-sky-300' : 'text-slate-200'}`}>{names(p)}</a>)}</nav>}</header>
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+      {page === 'home' && <><section className="relative min-h-[480px] flex items-end rounded-3xl mt-6 sm:mt-8 overflow-hidden border border-white/10 bg-slate-900"><img src="/images/winter-lake.jpg" alt="" className="absolute inset-0 w-full h-full object-cover"/><div className="absolute inset-0 bg-gradient-to-r from-[#071321]/95 via-[#071321]/80 to-[#071321]/35"/><div className="absolute inset-0 bg-gradient-to-t from-[#071321]/80 to-transparent"/><div className="relative p-7 sm:p-12 lg:p-16 max-w-3xl"><span className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 border border-sky-300/40 bg-sky-400/10 text-sky-200 font-bold text-xs uppercase tracking-widest"><Snowflake size={14}/>{(winter ? c.winter : c.fishing)[lang]}</span><h1 className="text-4xl sm:text-6xl lg:text-7xl leading-[1.06] tracking-tight font-black mt-6">{c.title[lang]}</h1><p className="mt-5 text-slate-200 max-w-xl leading-relaxed sm:text-lg">{(winter ? c.subtitleWinter : c.subtitleFishing)[lang]}</p><div className="flex flex-wrap gap-3 mt-7"><a href="#/ice" className="inline-flex items-center gap-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold px-5 py-3">{names('ice')} <ArrowRight size={17}/></a><a href="tel:112" className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-slate-950/40 px-5 py-3 font-bold"><Phone size={17}/>112</a></div></div></section>
+        <div className="flex flex-wrap gap-3 mt-4"><div className="flex-1 min-w-[220px] bg-slate-900/65 border border-white/10 rounded-2xl p-4 flex justify-between items-center"><div><span className="text-xs text-slate-400">{c.weather[lang]}</span><div className="font-bold mt-1">{c.air[lang]}: {weather?.temperatureAir != null ? `${weather.temperatureAir} °C` : c.noData[lang]} · {c.wind[lang]}: {weather?.windSpeed != null ? `${weather.windSpeed} m/s` : c.noData[lang]}</div><div className="text-xs text-slate-400 mt-1">{c.weatherNote[lang]}</div></div><Wind className="text-sky-400"/></div><a href="#/help" className="flex-1 min-w-[220px] bg-red-950/30 border border-red-400/20 rounded-2xl p-4 flex items-center justify-between"><div><span className="text-xs text-red-200">{c.emergency[lang]}</span><div className="font-bold mt-1">112 · 101 · 103</div></div><LifeBuoy className="text-red-300"/></a></div>
+        <section className="mt-14"><div className="sm:flex justify-between items-end gap-4 mb-6"><div><p className="text-xs text-sky-300 tracking-[.2em] font-bold">01 / SAFETY</p><h2 className="text-2xl sm:text-3xl font-bold mt-2">{c.sections[lang]}</h2></div><p className="text-slate-400 text-sm mt-2">{c.sectionLead[lang]}</p></div><div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">{cards.map(card => <a key={card.page} href={`#/${card.page}`} className="group rounded-2xl bg-slate-900/70 border border-white/10 p-6 hover:border-sky-400/50 hover:bg-slate-800/70 transition-colors min-h-56 flex flex-col"><div className="flex justify-between items-center"><span className="text-sky-300 rounded-xl p-2.5 bg-sky-400/10">{card.icon}</span><span className="text-xs text-slate-500">{card.number} / 04</span></div><h3 className="font-bold text-lg mt-6">{names(card.page)}</h3><p className="text-sm text-slate-400 mt-2 leading-relaxed">{card.subtitle[lang]}</p><span className="mt-auto pt-5 inline-flex items-center gap-1 text-sm text-sky-300 font-semibold">{c.more[lang]} <ArrowDownRight size={16}/></span></a>)}</div></section></>}
+      {page === 'ice' && <><RouteHeading page="ice" lang={lang} title={iceTitle} description={winter ? c.iceDesc : c.fishingDesc}/><div className="space-y-8"><TipGrid items={winter ? iceTips : fishingTips} lang={lang}/>{winter && <section className="bg-red-950/25 border border-red-400/20 rounded-2xl p-6 sm:p-8"><h2 className="text-xl font-bold flex items-center gap-2"><LifeBuoy className="text-red-300"/>{lang === 'kk' ? 'Адам мұз астына түссе' : lang === 'ru' ? 'Если человек провалился под лёд' : 'If someone falls through ice'}</h2><p className="text-slate-300 mt-3 leading-relaxed">{lang === 'kk' ? 'Дереу 112-ге қоңырау шалыңыз. Ойыққа жүгірмеңіз: қауіпсіз болса, жағадан арқан немесе ұзын зат ұсыныңыз. Құтқарылған адамды желден қорғап, дымқыл киімін құрғақ киімге ауыстырыңыз. Денесін ысқыламаңыз және күрт жылытпаңыз.' : lang === 'ru' ? 'Немедленно звоните 112. Не бегите к полынье: если это безопасно, подайте с берега верёвку или длинный предмет. После извлечения укройте человека от ветра, замените мокрую одежду сухой. Не растирайте и не нагревайте резко пострадавшего.' : 'Call 112 immediately. Do not run onto the ice: if safe, reach from shore with a rope or long object. Shelter the rescued person from wind and replace wet clothes. Do not rub or rapidly heat them.'}</p><a href="tel:112" className="inline-flex mt-5 bg-red-700 hover:bg-red-800 rounded-xl px-5 py-3 font-bold">{c.call[lang]}</a></section>}<LegalSlider items={legal.ice} lang={lang}/></div></>}
+      {page === 'roads' && <><RouteHeading page="roads" lang={lang} description={c.roadDesc}/><div className="space-y-8"><RoadConditions lang={lang}/><TipGrid items={roadTips} lang={lang}/><LegalSlider items={legal.roads} lang={lang}/></div></>}
+      {page === 'fire' && <><RouteHeading page="fire" lang={lang} description={c.fireDesc}/><div className="space-y-8"><TipGrid items={fireTips} lang={lang}/><LegalSlider items={legal.fire} lang={lang}/></div></>}
+      {page === 'law' && <><RouteHeading page="law" lang={lang} description={c.lawDesc}/><div className="grid lg:grid-cols-2 gap-5"><LegalSlider items={legal.ice} lang={lang}/><LegalSlider items={legal.roads} lang={lang}/><LegalSlider items={legal.fire} lang={lang}/></div></>}
+      {page === 'help' && <><RouteHeading page="help" lang={lang} description={c.helpDesc}/><div className="grid md:grid-cols-3 gap-4 mb-8">{[['112', lang === 'kk' ? 'Бірыңғай құтқару қызметі' : lang === 'ru' ? 'Единая служба спасения' : 'Emergency services'], ['101', lang === 'kk' ? 'Өрт сөндіру қызметі' : lang === 'ru' ? 'Пожарная служба' : 'Fire service'], ['103', lang === 'kk' ? 'Жедел медициналық көмек' : lang === 'ru' ? 'Скорая помощь' : 'Ambulance']].map(([number, title]) => <a key={number} href={`tel:${number}`} className="rounded-2xl p-6 bg-slate-900/70 border border-white/10 flex justify-between items-center"><div><div className="text-3xl font-black text-sky-300">{number}</div><div className="text-slate-300 mt-2">{title}</div></div><Phone className="text-sky-400"/></a>)}</div><ReportForm lang={lang} offSeason onReportSubmitted={() => {}} /></>}
     </main>
+    <footer className="border-t border-white/10 bg-slate-950/70"><div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 flex flex-wrap gap-6 justify-between"><div><div className="flex items-center gap-2 font-bold"><Shield size={19} className="text-sky-400"/> {c.brand[lang]}</div><p className="text-slate-400 text-sm mt-2">{c.footer[lang]}</p></div><div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-300">{pages.slice(1).map(p => <a key={p} href={`#/${p}`} className="hover:text-sky-300">{names(p)}</a>)}</div></div></footer>
   </div>;
 }
 
 export default function SeasonalApp() {
   const [season, setSeason] = useState<Season>(() => getSeason());
-  useEffect(() => {
-    const update = () => setSeason(getSeason());
-    const timer = setInterval(update, 60000);
-    document.addEventListener('visibilitychange', update);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); };
-  }, []);
+  useEffect(() => { const update = () => setSeason(getSeason()); const timer = setInterval(update, 60000); document.addEventListener('visibilitychange', update); return () => { clearInterval(timer); document.removeEventListener('visibilitychange', update); }; }, []);
   return season === 'summer' ? <App /> : <OffSeason season={season} />;
 }
