@@ -149,3 +149,52 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Applied service interface: mobile-first */
+html, body, #root { max-width: 100%; min-height: 100%; overflow-x: hidden; }
+body { background: #0b111a !important; font-variant-numeric: tabular-nums; }
+.service-shell { background: #0b111a; color: #e7edf5; }
+.service-shell *, .service-shell *::before, .service-shell *::after { min-width: 0; }
+.service-shell p, .service-shell h1, .service-shell h2, .service-shell h3, .service-shell h4 { overflow-wrap: anywhere; }
+.service-shell .rounded-3xl, .service-shell .rounded-2xl, .service-shell .rounded-xl { border-radius: 5px; }
+.service-shell .bg-gradient-to-br, .service-shell .bg-gradient-to-r, .service-shell .bg-gradient-to-t { background-image: none; background-color: #101b29; }
+.service-shell button, .service-shell select, .service-shell input, .service-shell textarea { min-height: 44px; }
+.service-shell button { cursor: pointer; }
+.service-shell button:focus-visible, .service-shell a:focus-visible, .service-shell select:focus-visible, .service-shell textarea:focus-visible, .service-shell input:focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
+.service-header { background: #0f1722; border-bottom: 1px solid #293748; }
+.header-inner { max-width: 1280px; margin: auto; min-height: 70px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding: 10px 16px; }
+.service-brand { display:flex; gap:10px; align-items:center; color:#38bdf8; text-decoration:none; flex:1; }
+.service-brand span { display:grid; gap:2px; } .service-brand b { font-size:13px; letter-spacing:.08em; color:#f1f5f9; white-space:nowrap; } .service-brand small { font-size:11px; color:#9cadbf; }
+.header-controls { display:flex; gap:6px; align-items:center; }
+.header-controls select, .menu-button { background:#142131; color:#e2e8f0; border:1px solid #334155; border-radius:4px; padding:0 10px; min-width:44px; }
+.emergency-button { min-height:44px; display:inline-flex; align-items:center; gap:5px; background:#dc2626; color:white; font-weight:800; padding:0 12px; border-radius:4px; }
+.menu-button { display:flex; align-items:center; justify-content:center; }
+.service-nav { display:none; max-width:1280px; margin:auto; padding:0 16px 12px; }
+.service-nav.is-open { display:grid; }
+.service-nav a { min-height:44px; padding:11px 10px; border-top:1px solid #293748; font-size:14px; color:#bac8d7; }
+.service-nav a[aria-current=page] { color:#38bdf8; font-weight:700; }
+.dashboard-heading { display:flex; align-items:end; justify-content:space-between; gap:18px; padding:32px 0 24px; border-bottom:1px solid #293748; }
+.dashboard-heading h1 { font-size:clamp(25px, 3vw, 36px); line-height:1.18; font-weight:750; margin:8px 0; }
+.dashboard-heading p:not(.eyebrow) { color:#a9bbcc; font-size:14px; }
+.eyebrow { font-size:11px; letter-spacing:.12em; font-weight:700; color:#38bdf8; }
+.season-label { border:1px solid #34465a; border-radius:4px; padding:7px 10px; color:#bacbdd; font-size:12px; white-space:nowrap; }
+.dashboard-grid, .field-grid { display:grid; grid-template-columns:1fr; gap:16px; margin-top:20px; align-items:start; }
+.service-panel { border:1px solid #293748; background:#101b29; border-radius:5px; padding:20px; }
+.service-panel h2 { font-size:20px; font-weight:700; margin-top:6px; }
+.panel-heading { display:flex; justify-content:space-between; align-items:start; gap:12px; color:#38bdf8; }.panel-heading h2 { color:#f1f5f9; }
+.muted { color:#aabacc; font-size:13px; line-height:1.55; margin-top:10px; }
+.quick-links { margin-top:16px; border-top:1px solid #293748; }
+.quick-links a { display:flex; align-items:center; gap:12px; min-height:64px; padding:12px 0; border-bottom:1px solid #293748; color:#e2e8f0; }
+.quick-links a > span:nth-child(2) { flex:1; display:grid; gap:3px; }.quick-links strong { font-size:14px; }.quick-links small { color:#9eafc2; font-size:12px; line-height:1.4; }.quick-icon, .quick-links a > svg { color:#38bdf8; }
+.field-label { display:block; color:#b7c8d8; font-weight:600; font-size:12px; margin:18px 0 6px; }
+.service-panel select, .service-panel textarea { width:100%; border:1px solid #3b4d62; background:#0b111a; color:#edf4fb; padding:10px; border-radius:4px; }
+.service-panel button, .directory-actions a { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid #42556b; border-radius:4px; background:#152437; color:#e5f3ff; padding:8px 12px; font-size:13px; }
+.service-panel .primary-action { margin-top:16px; color:#d8f1ff; border-color:#0ea5e9; }
+.coordinate-row, .directory-item { display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid #293748; padding:11px 0; }
+.coordinate-row > div, .directory-item > div:first-child { display:grid; gap:3px; }.coordinate-row strong,.directory-item strong { font-size:13px; }.coordinate-row span,.directory-item span { color:#aabacc; font-size:12px; }
+.directory-heading { font-weight:700; font-size:14px; margin-top:18px; }.directory-list { max-height:300px; overflow-y:auto; }.directory-actions { display:flex; gap:5px; }.directory-actions a,.directory-actions button { width:44px; height:44px; padding:0; }
+.copy-feedback { min-height:20px; font-size:12px; color:#7dd3fc; margin-top:8px; }.coordinates-large { margin-top:16px; font-size:clamp(16px, 2vw, 22px); font-weight:700; overflow-wrap:anywhere; }
+.service-shell main { max-width:1280px; }.service-shell main > div, .service-shell section { min-width:0; }
+@media (min-width:768px) { .dashboard-grid, .field-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .header-inner { padding-left:24px; padding-right:24px; } .service-nav { padding-left:24px; padding-right:24px; } }
+@media (min-width:1024px) { .menu-button { display:none; }.service-nav, .service-nav.is-open { display:flex; gap:22px; padding-bottom:0; }.service-nav a { border-top:0; border-bottom:2px solid transparent; padding:12px 0; }.service-nav a[aria-current=page] { border-color:#0ea5e9; } }
+@media (max-width:430px) { .header-inner { gap:5px; padding:8px 12px; }.service-brand { gap:6px; }.service-brand b { font-size:11px; }.service-brand small { font-size:10px; }.header-controls { gap:4px; }.header-controls select { padding:0 5px; }.emergency-button { padding:0 8px; }.dashboard-heading { align-items:start; flex-direction:column; gap:10px; }.service-panel { padding:16px; } }
